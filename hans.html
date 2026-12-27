@@ -10,7 +10,7 @@
    繁体那份（index.html）打开时，记住过选择就照选择走；没记住、浏览器语言又是 zh-CN、zh-SG 或 zh-Hans，就换到简体那份（hans.html），网址后面的 # 照带 */
 (function(){
   var L = 'hans'; /*PAGE_LANG*/
-  window.PAGE_LANG = L;
+  window.PAGE_LANG = L; document.documentElement.dataset.theme='light';
   if (L !== 'hant') return;
   var want = '';
   try { var saved = localStorage.getItem('jx-lang'); if (saved === 'hans' || saved === 'hant') want = saved; } catch(e){}
@@ -285,10 +285,13 @@ p{margin:0}
 #tiles,#hov{position:absolute;inset:0;pointer-events:none}
 #tiles canvas{position:absolute;display:block}
 .lvl{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
-#hov{width:100%;height:100%;opacity:0;transition:opacity 120ms linear}
-#hov.on{opacity:.14}
+/* 只有出现时渐变。这层固定在画面上，不跟地图走：地图一动就要立刻不见，慢慢淡出会在原地留下一块影子 */
+#hov{width:100%;height:100%;opacity:0}
+#hov.on{opacity:.14;transition:opacity 120ms linear}
 #overlay,#pins{position:absolute;inset:0;pointer-events:none;will-change:transform;transform-origin:0 0}
 #overlay>*,#pins>*{position:absolute;left:0;top:0}
+/* 缩小到看不出「周边」时：地点照片、图标、点击圈、照片卡、虚线、公里数一起收起，也点不到；元素都留着，放大就回来 */
+.no-near :is(.spot,.hit,.mcard,.mline,.rlab){visibility:hidden}
 .city,.plabel,.rlab{white-space:nowrap;font-size:var(--fs-read);--h:var(--halo);text-shadow:0 1px 0 var(--h),0 -1px 0 var(--h),1px 0 0 var(--h),-1px 0 0 var(--h),0 0 4px var(--h)}
 .city{color:var(--muted);line-height:22px;transition:opacity 160ms linear}
 .city::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--muted);margin-right:5px;vertical-align:middle;opacity:.7}
@@ -371,7 +374,7 @@ button.tag{cursor:pointer;color:var(--ai);background:var(--ai-soft)} button.tag:
 .routes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 .route{border:1px solid var(--line);border-radius:12px;padding:14px 16px 16px;display:grid;gap:10px}
 .steps{list-style:none;margin:0;padding:0}
-.steps li{display:grid;grid-template-columns:8em minmax(0,1fr);gap:4px 12px;padding-block:9px;border-top:1px dashed var(--line)}
+.steps>li{display:grid;grid-template-columns:8em minmax(0,1fr);gap:4px 12px;padding-block:9px;border-top:1px dashed var(--line)}
 .when{color:var(--ai);font-family:var(--f-read);font-size:var(--fs-read);padding-top:3px}
 .chk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding-block:9px;border-top:1px solid var(--line);cursor:pointer}
 .chk:last-child{border-bottom:1px solid var(--line)}
@@ -547,7 +550,7 @@ button.tag{cursor:pointer;color:var(--ai);background:var(--ai-soft)} button.tag:
   .c-row.axis{grid-template-columns:minmax(0,1fr)}
   .c-row.axis>div:not(.c-track){display:none}
   .c-row.axis .c-track{grid-column:1;grid-row:1}
-  .steps li,.lst .li{grid-template-columns:minmax(0,1fr)}
+  .steps>li,.lst .li{grid-template-columns:minmax(0,1fr)}
   .tbl.cmp th:first-child{width:auto}
   .cmpt .rh{width:6em;min-width:6em}
   .cmpt td{min-width:11em}
@@ -572,7 +575,7 @@ button.tag{cursor:pointer;color:var(--ai);background:var(--ai-soft)} button.tag:
 .full{margin-top:2px}
 .csec{scroll-margin-top:60px}
 .lfp2{margin-bottom:4px}
-.lb.one .lb-btn{visibility:hidden}
+.lb.one .lb-stage .lb-btn{visibility:hidden}
 .vz{display:grid;gap:10px;padding:12px 14px 14px;border:1px solid var(--line);border-radius:14px;min-width:0}
 .vz-h{display:flex;align-items:center;gap:7px;line-height:1.5}
 .vz-h>.ic{width:18px;height:18px;color:var(--ai);flex:none}
@@ -665,6 +668,413 @@ a.sc:hover{background:var(--ai-soft);color:var(--ai)}
   .mc-t{padding:9px 40px 2px 12px} .mc-d{-webkit-line-clamp:2} .mc-a{padding:0 4px 4px 12px} .mc-x{width:28px;height:28px;right:6px;top:6px;background:var(--surface-2);color:var(--ink)}
 }
 @media (prefers-reduced-motion:reduce){.lfp-i img{transition:none}}
+/* ---------- 八个页面共用的版面：左边切换页面和目录，右边内容自己滚动 ---------- */
+.sheet{display:grid;grid-template:"rail head" auto "rail body" minmax(0,1fr) / 196px minmax(0,1fr);width:min(1140px,100%);height:min(900px,100%);max-height:none;overflow:hidden}
+.sheet-head{grid-area:head;position:static;padding:14px 20px 14px 28px}
+.sheet-body{grid-area:body;overflow:auto;overscroll-behavior:contain;align-content:start;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.sheet-body.switching{animation:swin 200ms var(--ease) both} @keyframes swin{from{opacity:0;transform:translateY(6px)}}
+.rail{grid-area:rail;display:flex;flex-direction:column;gap:2px;min-height:0;padding:14px 10px;background:var(--surface-2);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.rail>hr{width:auto;margin:7px 12px;border:0;border-top:1px solid var(--line)}
+.rl{flex:none;display:flex;align-items:center;gap:10px;border:0;background:none;border-radius:10px;padding:7px 12px;text-align:left;cursor:pointer;white-space:nowrap;transition:background 120ms linear,color 120ms linear}
+.rl .ic{flex:none;width:18px;height:18px;color:var(--muted)}
+.rl:hover{background:var(--surface);color:var(--ai)} .rl:active{transform:scale(.98)}
+.rl[aria-current]{background:var(--ai);color:var(--surface);font-weight:700} .rl[aria-current] .ic{color:inherit}
+.toc{display:grid;gap:1px;margin:3px 0 7px 20px;padding-left:9px;border-left:2px solid var(--line)}
+.toc button{border:0;background:none;border-radius:7px;padding:3px 8px;text-align:left;font-size:var(--fs-read);line-height:1.5;color:var(--muted);cursor:pointer;transition:color 120ms linear}
+.toc button:hover{color:var(--ai)} .toc button.on{color:var(--ai);font-weight:700;box-shadow:-11px 0 0 -9px var(--ai)}
+#tocM{display:none}
+.sheet h3{scroll-margin-top:16px}
+
+/* 总览：十二所一眼看完 */
+.gl{display:grid}
+.gl-h,.gl-r{display:grid;grid-template-columns:52px minmax(0,1.25fr) minmax(0,1.1fr) minmax(0,1.7fr) 5.6em 5em 32px;gap:14px;align-items:center}
+.gl-h{padding:0 8px 6px;font-size:.75rem;color:var(--muted);line-height:1.5} .gl-h>span:nth-child(3){display:flex;justify-content:space-between}
+.gl-r{position:relative;padding:8px;border-top:1px solid var(--line);transition:background 120ms linear}
+.gl-r:hover{background:var(--ai-soft)}
+.gl-p{width:52px;height:44px;border-radius:9px;overflow:hidden;background:var(--surface-2)} .gl-p img,.gl-p svg{display:block;width:100%;height:100%;object-fit:cover}
+.gl-n{border:0;background:none;padding:0;text-align:left;cursor:pointer;line-height:1.4;min-width:0} .gl-n::after{content:"";position:absolute;inset:0}
+.gl-n b{display:block;font-size:1rem} .gl-n span{display:flex;align-items:center;gap:6px;font-size:.75rem;color:var(--muted)}
+.td2{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.gl-c{display:grid;gap:3px;line-height:1.3;font-size:.875rem;font-variant-numeric:tabular-nums} .gl-c b{font-weight:700} .gl-c span{color:var(--muted);font-size:.75rem;margin-left:6px}
+.gl-x{font-variant-numeric:tabular-nums;font-size:.875rem;line-height:1.35} .gl-x b{font-size:1.0625rem} .gl-x span{color:var(--muted);font-size:.75rem}
+.cb{position:relative;height:10px;border-radius:5px;background:var(--surface-2);margin:0 5px} .gl-r:hover .cb{background:var(--surface)}
+.cb u{position:absolute;top:0;height:10px;margin-left:-5px;box-sizing:content-box;padding:0 5px;border-radius:5px;background:var(--c)}
+.cb.pf u{background:none;box-shadow:inset 0 0 0 2px var(--c)}
+.gl .cmp-tg,.ct{position:relative;z-index:1;display:grid;place-items:center;width:32px;height:32px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer;transition:background 120ms linear,color 120ms linear,transform 120ms var(--ease)}
+.gl .cmp-tg .ic{width:16px;height:16px} .gl .cmp-tg:hover{color:var(--ai);border-color:var(--ai)} .gl .cmp-tg:active{transform:scale(.9)}
+.gl .cmp-tg[aria-pressed="true"]{background:var(--ai);border-color:var(--ai);color:var(--surface)} .gl .cmp-tg:disabled{opacity:.4;cursor:not-allowed}
+.gl .cmp-tg .i-on,.gl .cmp-tg[aria-pressed="true"] .i-off{display:none} .gl .cmp-tg[aria-pressed="true"] .i-on{display:block}
+.gl-t{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;min-height:36px}
+
+/* 结论：一格一件事 */
+#sh-overview .results,#dg-sum{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#sh-overview .results .row,#dg-sum .row{grid-template-columns:minmax(0,1fr);align-content:start;gap:5px;padding:14px 16px 16px;border:1px solid var(--line);border-radius:14px}
+#sh-overview .results .num,#dg-sum .num{grid-row:auto}
+
+/* 花费：预算拉杆 */
+.bg{display:grid;gap:10px;padding:14px 16px 16px;border-radius:14px;background:var(--surface-2)}
+.bg-h{display:flex;align-items:baseline;gap:10px;font-weight:700} .bg-h output{font-size:1.625rem;line-height:1.2;color:var(--ai);font-variant-numeric:tabular-nums} .bg-h span{font-weight:400;color:var(--muted);font-size:var(--fs-read)}
+.bg input{width:100%;height:28px;margin:0;accent-color:var(--ai);cursor:pointer}
+.bg-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px} .bg-g>div{display:grid;align-content:start;gap:6px;padding:10px 12px;border-radius:11px;background:var(--surface);min-height:78px}
+.bg-g .k{display:flex;align-items:center;gap:6px;font-size:var(--fs-read);font-weight:700;line-height:1.5} .bg-g .k .ic{width:16px;height:16px} .bg-g .in .k{color:var(--ok)} .bg-g .mid .k{color:var(--warn)} .bg-g .out .k{color:var(--muted)}
+#chart{position:relative;padding:6px 14px 4px}
+#chart .c-row{grid-template-columns:44px 7.5em minmax(0,1fr) 7.4em;transition:opacity 160ms linear} #chart .c-row.no{opacity:.42}
+#chart .ph{width:44px;height:36px;border-radius:8px;overflow:hidden} #chart .ph img,#chart .ph svg{display:block;width:100%;height:100%;object-fit:cover}
+#chart .c-name{border:0;background:none;padding:0;text-align:left;cursor:pointer;color:var(--ink)} #chart .c-name:hover b{color:var(--ai)}
+#chart .c-name span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#chart .bar{background:var(--c)} #chart .dot{background:var(--c)} #chart .proof{border-color:var(--c)}
+#chart .tick{white-space:nowrap}
+#chart .bl{position:absolute;top:-7px;bottom:-7px;width:0;border-left:2px dashed var(--shu);pointer-events:none}
+#chart .axis{border-bottom:0} #chart .axis .bl{display:none}
+#oneoff,#money{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#oneoff .li,#money .li{grid-template-columns:minmax(0,1fr);align-content:start;gap:3px;padding:11px 14px 13px;border:0;border-radius:12px;background:var(--surface-2)}
+
+/* 学校对比 */
+.ps{display:flex;flex-wrap:wrap;gap:8px}
+.cmpt{table-layout:fixed;min-width:calc(7.5em + var(--n,2) * 11.5em)} .cmpt thead th{padding-top:12px} .cmpt thead th:not(.rh){width:auto}
+.ch{display:grid;gap:7px} .ch-p{display:block;height:104px;border-radius:10px;overflow:hidden;background:var(--surface)} .ch-p img,.ch-p svg{display:block;width:100%;height:100%;object-fit:cover}
+.ch .meta{margin:0;align-items:center;gap:6px}
+.cv{display:grid;gap:6px;line-height:1.45} .cv>b{font-size:1.125rem;font-variant-numeric:tabular-nums;line-height:1.3} .cv .read{line-height:1.4}
+.cv .cb{margin-top:1px} .cv .rq{grid-template-columns:2.4em minmax(0,1fr);gap:6px} .cv .rq em,.cv-r em{font-style:normal;font-size:.75rem;font-weight:700}
+.low{justify-self:start;padding:0 8px;border-radius:6px;background:var(--ok-soft);color:var(--ok);font-size:.75rem;font-weight:700;line-height:1.7}
+.cv-r{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px} .cv-r + .cv-r{padding-top:5px;border-top:1px solid var(--line)} .cv-r span{flex-basis:100%;font-size:.75rem;color:var(--muted)} .cv-r b{font-variant-numeric:tabular-nums} .cv-r i{font-style:normal;font-size:.75rem;color:var(--muted)}
+.tc{position:relative;height:12px;margin:18px 14px 2px;border-radius:6px;background:var(--surface-2)}
+.tc u{position:absolute;top:0;height:12px;border-radius:6px;background:linear-gradient(90deg,#4a6fd8,#58a6dd 30%,#7cc08a 55%,#f0a040 80%,#e2503a)}
+.tc span{position:absolute;bottom:14px;transform:translateX(-50%);font-size:.75rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cv .vmon{gap:2px;grid-template-columns:repeat(12,minmax(0,1fr))} .cv .vmon span{height:20px;border-radius:5px;font-size:.6875rem;color:transparent;overflow-wrap:normal} .cv .vmon .on{font-size:.6875rem;color:var(--surface);letter-spacing:-.04em}
+.cmpt .full-t td,.cmpt .full-t th{padding:7px 12px;background:var(--surface)} .cmpt tbody[hidden]{display:none}
+.cmp-more{justify-self:start}
+
+/* 申请资格：数字放大 */
+.el{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.el .li{display:grid;align-content:start;gap:2px;padding:12px 14px 14px;border:1px solid var(--line);border-radius:14px;line-height:1.65}
+.el .big{display:flex;align-items:center;height:34px;font-size:1.5rem;font-weight:700;color:var(--ai);font-variant-numeric:tabular-nums} .el .big .ic{width:26px;height:26px}
+.el .big small{margin-left:5px;font-size:.875rem;font-weight:700}
+
+/* 步骤：连成一条线 */
+.steps{padding-left:4px} .fine + .steps{margin-top:14px}
+.steps>li{position:relative;grid-template-columns:minmax(0,1fr);gap:0;padding:0 0 16px 24px;border-top:0}
+.steps>li::before{content:"";position:absolute;left:4px;top:15px;bottom:-9px;width:2px;background:var(--line)} .steps>li:last-child::before{display:none} .steps>li:last-child{padding-bottom:0}
+.steps>li::after{content:"";position:absolute;left:0;top:9px;width:10px;height:10px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 3px var(--ai)}
+.when{font-weight:700;font-size:.875rem;padding-top:0}
+.steps>li.past{color:var(--muted)} .steps>li.past::after{box-shadow:inset 0 0 0 3px var(--line)} .steps>li.past .when{color:var(--muted)}
+.steps>li.nx::after{background:var(--shu);box-shadow:0 0 0 4px color-mix(in srgb,var(--shu) 22%,transparent)} .steps>li.nx .when{color:var(--shu)}
+
+/* 长段落按句子分行 */
+.bl-s{list-style:none;margin:0;padding:0;display:grid;gap:4px} .bl-s li{position:relative;padding-left:14px} .bl-s li::before{content:"";position:absolute;left:2px;top:.75em;width:4px;height:4px;border-radius:50%;background:var(--muted)}
+
+/* 资格检查：左边填，右边马上看结果 */
+@media (min-width:1000px){
+  #sh-check{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:32px;align-items:start}
+  #sh-check>.sec.basis{grid-column:1 / -1!important}
+  #sh-check>.ck{grid-row:1 / span 3;position:sticky;top:0} #sh-check>.sec:not(:first-child):not(.ck){grid-column:2}
+}
+.now{display:grid;gap:12px;padding:14px 16px 16px;border-radius:14px;background:var(--surface-2)}
+.now-g{display:grid;gap:9px} .now-g>div{display:grid;grid-template-columns:7.4em minmax(0,1fr);gap:10px;align-items:start}
+.now-g b{display:flex;align-items:center;gap:7px;line-height:28px;font-size:.875rem} .now-g b i{font-style:normal;font-size:1.25rem;font-variant-numeric:tabular-nums;min-width:1.1em}
+.now-g .ok{color:var(--ok)} .now-g .need{color:var(--warn)} .now-g .na{color:var(--muted)}
+.sg2{display:flex;flex-wrap:wrap;gap:5px} .sg2 button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:0 10px 0 3px;line-height:26px;font-size:var(--fs-read);cursor:pointer;color:var(--ink)} .sg2 button:hover{border-color:var(--ai);color:var(--ai)}
+.sg2 img,.sg2 svg{width:22px;height:22px;border-radius:50%;object-fit:cover}
+.now-m{display:grid;gap:5px} .now-m>span{display:flex;justify-content:space-between;font-size:.875rem} .now-m>div{display:grid;grid-auto-flow:column;gap:4px} .now-m i{height:8px;border-radius:4px;background:var(--line)} .now-m .ok{background:var(--ok)} .now-m .no{background:var(--bad)}
+
+/* 我的时间表 */
+.tl-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px} .tl-top b{font-size:1.625rem;line-height:1.3;color:var(--shu);font-variant-numeric:tabular-nums}
+.tl{position:relative;height:132px;margin:6px 26px 10px}
+.tl-b{position:absolute;left:0;right:0;top:50px;height:10px;border-radius:5px;background:var(--surface-2)}
+.tl-b u{position:absolute;top:0;height:10px;border-radius:5px;background:var(--gold)} .tl-b u.go{background:var(--ai)}
+.tl span{position:absolute;transform:translateX(-50%);white-space:nowrap;font-size:.75rem;line-height:1.35;text-align:center} .tl span b{display:block;font-size:.875rem}
+.tl .up{top:4px} .tl .dn{top:68px;color:var(--gold)} .tl .go{color:var(--ai)}
+.tl .pt{position:absolute;top:47px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 4px var(--ai)}
+.tl .yr{top:94px;color:var(--muted)} .tl .yr,.tl .dn{z-index:1;padding:0 3px;background:var(--surface)} .tl .nowl{position:absolute;top:42px;height:72px;width:2px;margin-left:-1px;background:var(--shu)} .tl .nowt{top:114px;color:var(--shu);font-weight:700}
+
+/* 生活：手续一条一行，点开看全文 */
+.arr-g{gap:0;padding-left:34px;position:relative} .arr-g>.sub{margin:4px 0 6px;position:relative}
+.arr-g>.sub::before{content:attr(data-n);position:absolute;left:-34px;top:1px;width:24px;height:24px;border-radius:50%;background:var(--ai);color:var(--surface);display:grid;place-items:center;font-size:.8125rem}
+.arr-g::before{content:"";position:absolute;left:11px;top:32px;bottom:-22px;width:2px;background:var(--line)} .arr-g:last-child::before{display:none}
+#life-arrival{gap:16px}
+.arr-i{display:block;padding:0} .arr-i>summary{display:grid;gap:2px;padding:10px 26px 11px 0;position:relative;list-style:none;cursor:pointer} .arr-i>summary::-webkit-details-marker{display:none}
+.arr-i>summary::after{content:"";position:absolute;right:8px;top:18px;width:7px;height:7px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform 160ms var(--ease)} .arr-i[open]>summary::after{transform:translateY(4px) rotate(225deg)}
+.arr-i>summary:hover b{color:var(--ai)} .arr-1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);font-size:.875rem;line-height:1.6} .arr-i[open] .arr-1{display:none}
+.arr-d{display:grid;gap:8px;padding:0 0 14px}
+
+/* 县市列表最上面：有姐妹校的县市 */
+.pitem .pi-s{display:block;color:var(--muted);font-size:var(--fs-read);line-height:1.5} .pitem.top{grid-template-columns:auto minmax(0,1fr)} .pitem.top .sg3{display:flex;padding-left:9px} .sg3 img,.sg3 svg{width:34px;height:34px;margin-left:-9px;border-radius:50%;object-fit:cover;border:2px solid var(--surface)}
+
+@media (max-width:1000px) and (min-width:761px){.sheet{grid-template-columns:164px minmax(0,1fr)} .rl{padding-inline:9px;gap:7px} .gl-h,.gl-r{grid-template-columns:52px minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,1.4fr) 5em 32px} .gl .cold{display:none}}
+@media (max-width:760px){
+  .sheet{grid-template:"head" auto "rail" auto "body" minmax(0,1fr) / minmax(0,1fr);height:100%;padding-bottom:0}
+  .sheet-head{padding:10px 12px 8px 16px;border-bottom:0} .sheet-body{padding:16px 16px calc(32px + env(safe-area-inset-bottom,0px))}
+  .rail{flex-direction:row;gap:4px;padding:0 12px 10px;background:none;overflow:auto hidden;border-bottom:1px solid var(--line);scrollbar-width:none;overscroll-behavior-x:contain} .rail::-webkit-scrollbar{display:none}
+  .rail>hr,.rail .toc{display:none} .rl{padding:4px 12px;background:var(--surface-2);gap:6px} .rl .ic{width:16px;height:16px}
+  #tocM:not(:empty){display:flex;gap:6px;margin:0 -16px -14px;padding:0 16px;border:0;height:32px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain} #tocM::-webkit-scrollbar{display:none} #tocM button{flex:none} #tocM button{white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:2px 11px;color:var(--ai)}
+  .gl-h{display:none} .gl-r{grid-template-columns:52px minmax(0,1fr) auto 32px;gap:4px 12px;padding:11px 0} .gl-p{grid-row:1 / 3;align-self:start} .gl-r>.gate{grid-column:2 / 4;grid-row:2;justify-self:start} .gl-r>.gl-c{grid-column:2 / -1;grid-row:3} .gl-r>.gl-x{grid-row:1;grid-column:3;text-align:right} .gl-r>.gl-x b{font-size:.9375rem} .gl-r>.cold{display:none} .gl-r>.cmp-tg{grid-row:1;grid-column:4}
+  .gl-c{grid-template-columns:minmax(0,1fr);margin-top:3px}
+  #sh-overview .results,#dg-sum,#oneoff,#money,.el{grid-template-columns:minmax(0,1fr)} .el .li{grid-template-columns:5.6em minmax(0,1fr);column-gap:10px} .el .big{grid-row:1 / 3;height:auto;font-size:1.25rem;flex-wrap:wrap;align-content:center} .el .big small{margin-left:0}
+  .bg-g{grid-template-columns:minmax(0,1fr)} .bg-g>div{min-height:0}
+  #chart .c-row{grid-template-columns:44px minmax(0,1fr) auto} #chart .c-row .c-track{grid-column:1 / -1;grid-row:2} #chart .c-row.axis{grid-template-columns:minmax(0,1fr)} #chart .axis .ph{display:none} #chart .axis .c-track{grid-row:1}
+  .now-g>div{grid-template-columns:minmax(0,1fr);gap:2px}
+  .tl{margin-inline:18px} .arr-g{padding-left:32px} .arr-g>.sub::before{left:-32px}
+
+  /* 填的时候结果一直看得到 */
+  .now-b{position:sticky;bottom:calc(-32px - env(safe-area-inset-bottom,0px));z-index:2;margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));display:flex!important;align-items:center;gap:14px;border:0;border-top:1px solid var(--line);background:var(--surface);text-align:left;font-size:.875rem;cursor:pointer} .now-b b{font-size:1.0625rem;margin-right:3px} .now-b .ok{color:var(--ok)} .now-b .need{color:var(--warn)} .now-b .go{margin-left:auto;color:var(--ai);font-weight:700}
+}
+.now-b{display:none}
+.gl-x b{margin:0 1px}
+
+/* 窄画面把次级入口收进同一行的菜单。 */
+.mapwrap{container-type:inline-size}
+.mapbar{border:1px solid var(--line);overflow:visible;mask:none;touch-action:manipulation}
+.mapbar .more{display:none}
+.map-extra{display:contents}
+.mapbtn[data-sheet=overview],.mapbar .more[aria-expanded=true]{background:var(--ai-soft);color:var(--ai);font-weight:700}
+.mapbtn:focus-visible,.item-main:focus-visible,.zoom button:focus-visible,.th:focus-visible,.gal-main:focus-visible{outline-offset:-3px}
+.pin:focus-visible .ph,.cluster:focus-visible .bub,.spot:focus-visible .sd{outline:3px solid var(--ink);outline-offset:4px}
+@container (max-width: 730px){
+ .mapbar{left:10px;right:10px;max-width:none;display:grid;grid-template-columns:auto 1fr 1fr 1fr auto;gap:1px;mask:none}
+ .mapbar>i{display:none}
+ .mapbtn,.mapbar .more{display:block;font-size:clamp(.75rem,3.6cqw,.9375rem);padding:6px clamp(4px,1.65cqw,14px);min-height:36px;line-height:1.4}
+ .mapbar .more{border:0;border-radius:9px;background:var(--surface-2);cursor:pointer}
+ .map-extra{display:none;position:absolute;right:0;top:calc(100% + 6px);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-lg);padding:5px;border-radius:14px;min-width:150px}
+ .map-extra i{display:none}
+ .map-extra .mapbtn{text-align:left;padding:10px 14px;font-size:.9375rem}
+ .more[aria-expanded=true]+.map-extra{display:grid}
+}
+.card>.csec,.card>.spots,.card>.impact{content-visibility:auto;contain-intrinsic-size:auto 580px}
+.card.jumping>.csec,.card.jumping>.spots,.card.jumping>.impact{content-visibility:visible}
+.brand-t h1{letter-spacing:.045em}
+.seal{transform:rotate(-3deg);box-shadow:inset 0 0 0 2px var(--shu),inset 0 0 0 3px #ffffff80}
+.lang a{padding:3px 10px}
+.lg{background:color-mix(in srgb,var(--c) 9%,var(--surface));padding-block:6px}
+.lg::before{width:3px;height:14px;border-radius:2px}
+.item .thumb,.gl-p{background:var(--surface-2)}
+.item .thumb img{transition:transform .35s var(--ease)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.item-main:hover .thumb img{transform:scale(1.055)}}
+.item-b{flex-wrap:wrap;row-gap:3px}
+.item-m{margin-left:auto}
+.item .cmp-tg{width:36px;height:36px}
+.gl-r .gl-c,.fact b,.item-m b{font-variant-numeric:tabular-nums}
+.gl-h{color:var(--ink)}
+.gl-r .cb{height:7px}
+.strip{scroll-padding-inline:var(--pl)}
+.gal-main img{object-position:50% 45%}
+.gal-main img.portrait{object-fit:contain;background:var(--bg)}
+.attr{opacity:1;color:var(--ink);background:color-mix(in srgb,var(--surface) 90%,transparent);border-radius:6px;padding:2px 6px}
+@media(max-width:760px){
+ .side-in{padding-top:2px}.lv{gap:9px}.filters{gap:6px}
+ .grab::before{background:var(--muted)}
+ .brand{gap:10px}.brand-t h1{font-size:1.17rem}.seal{font-size:.82rem}
+ #f-region{gap:3px;justify-content:space-between}
+ #f-region .chip{padding-inline:clamp(4px,1.55vw,10px);min-height:34px}
+ #f-region .td{width:6px;height:6px;margin-right:3px}
+ #f-gate .chip{padding-inline:9px;min-height:34px}
+ .item-main{grid-template-columns:clamp(70px,22vw,94px) minmax(0,1fr);gap:10px;padding-block:10px}
+ .item .thumb{aspect-ratio:1.08}
+ .item-t .jp{font-size:1rem}
+ .attr{font-size:.6875rem;left:8px;line-height:1.35}
+ .zoom #zin,.zoom #zout{display:block}
+ .zoom button{height:36px;width:38px}
+ .zoom button.all{border-top:1px solid var(--line)}
+ .zoom{right:8px;bottom:calc(var(--sh,48%) + 8px)}
+ .hero-img .gal-main img{aspect-ratio:16/9}
+ .gl-r{gap:6px 10px}
+}
+@media(max-width:359px){#f-region .td{display:none}#f-region .chip{padding-inline:4px}.item-b{font-size:.75rem}.item-m b{font-size:.8125rem}}
+
+.attr span::before{content:" · "}
+@container(max-width:620px){.attr span{display:block}.attr span::before{content:none}}
+.addr,.card .jp{font-family:"Shippori Mincho","Yu Mincho","Hiragino Mincho ProN",var(--f-body)}
+.cr b{display:block;margin-bottom:3px}
+.cr,.lb-cap{overflow-wrap:anywhere;overflow:auto;max-height:40dvh}
+.cr{max-height:min(40dvh,85%)}
+.gl-n:focus-visible,.mapbar .more:focus-visible{outline-offset:-2px}
+.c-title .jp{letter-spacing:.025em}
+.item-t .jp{letter-spacing:.02em}
+.item-b .gate{white-space:normal}
+@media(min-width:761px){
+ .item-main{grid-template-columns:102px minmax(0,1fr);gap:13px}
+ .item .thumb{aspect-ratio:1.32}
+ .lv{gap:12px}
+ .item .cmp-tg{right:var(--pr)}
+ .item-s,.item-t .jp{padding-right:38px}
+}
+@media(max-width:760px){
+ .pane{gap:9px}
+ .jumps{flex-wrap:wrap}
+ .gl-r>.gate{white-space:normal}
+ .hero-img .gal-main img.portrait{object-fit:contain}
+}
+@media(prefers-reduced-motion:reduce){.item .thumb img{transition:none}}
+:root,:root[data-theme]{
+ color-scheme:light;--surface:#faf7f0;--surface-2:#f1ede3;--bg:#ece8df;--line:#ded8cc;--ink:#1a2228;--muted:#5e6a73;--ai:#b53524;--ai-soft:#f7e9de;--shu:#c43c29;--t-tokyo:#244775;--t-kyoto:#8b3a62;--t-region:#2c6b53;--t-rural:#b36522;--sea:#dce6e6;--land:#f4efe4;--land-edge:#c9c6ba;--coast:#667579;--halo:#f4efe4;--fs-title:26px;--fs-read:12px;--fs-body:15px;--ease:cubic-bezier(.22,1,.36,1);--shadow:0 2px 4px #45351e12,0 7px 25px #29353722}
+#app{background:var(--sea);--pl:16px;--pr:16px}
+#side{box-shadow:var(--shadow);border:1px solid #443b301c;scrollbar-width:none;--pl:16px;--pr:16px}
+.side-in{padding:14px var(--pr) 20px var(--pl);gap:10px}
+.lv,.pane{gap:9px}
+.brand{gap:9px}.brand h1,.jp,.sheet-head h2{font-family:var(--f-jp),serif;letter-spacing:0;font-weight:700}
+.brand h1{font-size:var(--fs-title)}.brand .read{color:var(--muted)}
+.search input{height:40px;background:transparent;border:1px solid var(--line);border-radius:9px}
+#seg{display:flex;position:absolute;right:20px;top:85px;background:var(--surface);padding:0;font-size:12px}
+#seg button{padding:4px 7px}#q{padding-right:96px}
+.filters{display:flex;overflow:auto;scrollbar-width:none;gap:4px;margin-inline:-9px}
+.filters .chips,.filters .f-row{flex:none;flex-wrap:nowrap;gap:4px}
+.filters .chip{white-space:nowrap;padding:3px 5px;font-size:15px;justify-content:center}
+.filters .td{margin-right:3px;width:6px;height:6px}
+.filters .count{display:none}
+.lg{padding-block:4px;font-size:12px}.lg:before{width:3px;height:15px;border-radius:1px}
+.item-main{grid-template-columns:88px minmax(0,1fr);padding-block:7px;gap:12px}
+.item .thumb{aspect-ratio:4/3;border-radius:7px}
+.item-t .jp{font-size:15px;letter-spacing:0}.item-b{margin:0;gap:3px}
+.item-b .pill{font-size:12px;line-height:18px;padding:0 5px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:5px}
+.item-m,.item-m b{font-size:12px;color:var(--ink)}
+.item .cmp-tg{width:44px;height:44px;top:1px;background:none;border:none}
+.item .cmp-tg[aria-pressed=true]{background:none;color:var(--shu)}
+@media(hover:hover){.item:not(:hover,:focus-within) .cmp-tg[aria-pressed=false]{opacity:0}}
+.side-in .attr{position:static;max-width:none;font-size:12px;opacity:1;color:var(--muted)}
+#mapwrap .mapbar{top:20px;right:20px;left:auto;display:flex;width:auto;border-radius:13px}
+#mapwrap .mapbtn{font-size:15px;padding:7px 15px;text-align:center;color:var(--ink);font-weight:600;background:none}
+#mapwrap .mapbtn:hover{background:var(--ai-soft);color:var(--shu)}
+.zoom button{height:44px;width:44px}
+#scale,#notice{position:absolute;bottom:24px;right:84px;text-align:center;white-space:nowrap;font-size:12px;color:#465154;pointer-events:none}
+#scale{border:1px solid;border-top:0}#notice{left:16px;right:auto;background:var(--surface);padding:4px 8px;border-radius:6px;display:none}
+.local #notice{display:block}
+#preview{position:absolute;width:190px;padding:9px;border-radius:12px;background:var(--surface);box-shadow:var(--shadow);font-size:12px;pointer-events:none;z-index:6}
+#preview img{width:100%;height:98px;object-fit:cover;border-radius:6px}
+#preview strong{display:block;font:700 15px var(--f-jp)}
+.atlas :is(.pin .ph,.cluster .bub){display:block;font-size:0;width:13px;height:13px;left:-6.5px;top:-6.5px;padding:0;border:2px solid white;box-shadow:0 1px 4px #0005;background:var(--c);border-radius:50%}
+.atlas .ph img,.atlas .ph:after,.atlas .ph svg,.pin[data-l=x] .lab{display:none}
+.atlas :is(.cluster,.pin):is(.hov,:hover,.on) :is(.ph,.bub){background:var(--shu);transform:scale(1.3)}
+.atlas :is(.cluster,.pin):is(.hov,:hover,.on) .lab{color:var(--shu);outline:1px solid;background:var(--surface)}
+#mapwrap.atlas :is(.pin,.cluster) .lab{left:10px;top:-11px;font-size:12px}
+#mapwrap.atlas [data-l=l] .lab{left:auto;right:10px}
+#mapwrap.atlas [data-l=t] .lab{left:0;top:-33px}
+#mapwrap.atlas [data-l=b] .lab{left:0;top:10px}
+.pin .ph,.pin .ph img{border-radius:7px}
+.spot.near .sd{box-shadow:0 0 0 3px white,0 2px 9px #0004;border-radius:4px}
+.spot.near .badge{background:var(--ink)}
+#cmpBar{position:fixed;z-index:9;bottom:22px;left:calc(50% + 200px);transform:translateX(-50%);display:flex;align-items:center;width:max-content;margin:0;gap:9px;padding:6px;border-radius:13px;box-shadow:var(--shadow);animation:none}
+#cmpBar .cmpbar-h{display:none}
+.card{gap:10px}.back{margin-top:-14px}
+.hero-img{margin-top:-10px}.hero-top .gal-cap{position:absolute;bottom:0;left:0;right:0;background:#1a2228cd;color:white;font-size:12px;padding:4px 12px;line-height:1.4}
+.gal-cap a{color:inherit}.hero-top .cr-b,.hero-top .cr{bottom:34px}
+.fact{padding:6px 10px}.fact b,.fact.f-free b,.fact.f-n2 b{color:var(--ink);font-size:15px}
+.acts{gap:4px}.acts [data-cmp]{order:-1;background:var(--shu);color:white}.acts .ab{font-size:12px;padding:4px 0;min-height:44px}
+.jumps{position:sticky;top:48px;background:var(--surface);z-index:3;padding-block:3px}.jump{flex:1}
+.cmpt .low{display:none}.cmpt tr:nth-child(2) td,.cmpt tr:nth-child(3) td{text-align:right;font-variant-numeric:tabular-nums}
+@media(min-width:761px){
+ #app{grid-template-columns:400px minmax(0,1fr)}
+ #side{margin:20px 0 20px 20px;border-radius:20px}
+ #mapwrap .map-extra{display:contents}#mapwrap .more{display:none}
+}
+@media(max-width:1100px){#cmpBar .cmpbar-l{display:none}}
+@media(max-width:760px){
+ :root,:root[data-theme]{--fs-title:22px}
+ #mapwrap .mapbar{left:12px;right:12px;top:10px;display:flex;justify-content:space-between;align-items:center;height:48px;padding:2px 6px 2px 10px}
+ .brand .read{display:none}.brand .seal{width:33px;height:33px;font-size:12px}
+ #mapwrap .more{display:block;width:44px;height:44px;font-size:22px;background:none}
+ #moreNav{min-width:142px}#moreNav .lang{justify-self:center}
+ #moreNav :is(a,button){min-height:44px;min-width:44px;display:grid;place-items:center}
+ #side .grab{height:44px}#grab:before{top:18px;background:#bbb5aa}
+ .side-in{padding-top:0}
+ [data-snap=peek] :is(.search,#seg){display:none}
+ #seg{top:44px;right:20px}#seg button,.search input{min-height:44px}
+ .filters .chip{min-height:44px;min-width:44px}
+ .lg{padding-block:2px}.pane{gap:5px}
+ .item-main{padding-block:4px;grid-template-columns:80px minmax(0,1fr)}
+ #cmpBar{bottom:calc(var(--sh) + 6px);left:50%;padding:0 6px}
+ #cmpBar .act{min-height:44px}
+ #scale{display:none}#notice{bottom:auto;top:68px;left:12px}
+ .zoom{bottom:calc(var(--sh) + 12px)}
+ .card{gap:7px}.back{margin-top:0;top:44px;min-height:44px}
+ .hero-img{margin-top:-7px}.gal-main img{height:clamp(126px,21vh,220px)}
+ .hero-img .strip{margin-block:0;padding-block:3px}.hero-img .th{height:44px;min-width:44px}
+ .c-title .jp{font-size:22px}.c-title{line-height:1.25}.c-title .muted{font-size:12px}
+ .fact{padding:3px 6px}.fact b{line-height:1.25}
+ .jumps{top:88px}.jump,.x,#applyNow{min-height:44px}
+ .atlas :is(.pin,.cluster):before,.near:before{content:"";position:absolute;inset:-22px;width:44px;height:44px}
+}
+@media(max-width:350px){#side{--pl:10px;--pr:10px}.item-main{grid-template-columns:64px minmax(0,1fr);gap:7px}.brand h1{font-size:22px}}
+
+.hero-top .cr{left:0;right:0;bottom:0;max-width:none;padding:4px 10px;border-radius:0;box-shadow:none;background:#1a2228e0;color:white;line-height:1.4}
+.hero-top .cr .gal-cap{position:static;padding:0;background:none}.cr .muted{color:white}.hero-top .cnt,.hero-top .warn-p{top:10px;bottom:auto}.hero-top .cnt{right:10px}
+#app .side-in .attr{opacity:1;pointer-events:auto}
+.filters #f-gate [data-v=all]{order:3}.filters .f-row{margin-left:0}
+#f-gate{gap:15px}
+#app .filters .chip{font-size:15px}
+@media(max-width:760px){
+#app .filters .chip{height:44px;min-height:44px}
+#app .filters{align-items:center}
+#app .filters .f-row{height:auto}
+#side .item-main{padding-block:3px}
+#side .card .back{position:absolute;top:0;left:15px;margin:0;background:transparent;border:0;z-index:6;padding-inline:0;width:auto}
+#side.card-open #grab{width:45%;margin:auto}
+#side .hero-img{margin-top:0}
+#side .acts .ic{display:none}
+#side .acts .ab{font-size:12px}
+#side .jumps{top:44px}
+}
+.return-btn{display:none}
+#trayLink{background:var(--surface-2);border:1px solid var(--line);border-radius:20px;min-height:44px;padding:0 12px;font-size:12px;cursor:pointer;white-space:nowrap}
+.sheet-head{gap:6px}.sheet-head #sheetTitle{font-size:22px}
+#sheetBack[data-page=compare] .sheet{width:100%}
+#sheetBack[data-page=compare] #trayLink{background:transparent;border:0}
+#ckRes{scroll-margin-top:12px}
+#side .item .cmp-tg{right:8px}
+@media(max-width:760px){
+ #app .item .cmp-tg[aria-pressed=false]{opacity:1}
+ .handle-row{position:sticky;top:0;background:var(--surface);z-index:7}
+ #side.card-open #back{display:none}
+ #side.card-open .return-btn{display:block;position:absolute;z-index:6;left:12px;height:44px;padding:0 5px;border:none;color:var(--ai);background:transparent;font-size:15px;white-space:nowrap}
+ #side.card-open .return-btn:focus-visible{outline-offset:-3px}
+ #side.school-open .hero-img{margin:0 -6px;border-radius:10px;overflow:hidden}
+ #side.school-open .gal-main img{height:20vh}
+ #side .grab{position:relative}
+ .sheet-head{padding-inline:10px}.sheet-head #sheetTitle{font-size:15px}
+ .sheet-head .x,.rl{min-height:44px}
+ #side .filters{gap:3px}
+ #app[data-snap=full] #cmpBar{bottom:calc(var(--sh) - 44px);left:auto;transform:none;right:2px;padding:0}
+ #app[data-snap=full] #cmpClear{display:none}
+}
+#notice{z-index:4}
+#mapwrap .brand #notice{position:static;padding:0;line-height:1.2}
+#mapwrap.local .brand h1{font-size:15px}
+#app .lg{background:#f1ede4}
+#app .filters #f-gate{gap:20px}
+#side .acts .ab[data-cmp]{background:#bd3926;color:white}
+#side .jumps .jump{font-size:15px}
+@media(max-width:760px){
+ #side .card .jumps .jump{height:44px}
+ .sheet-head .act,.sheet-head .x,.cmp-pick button,.opt,.jump,.th,.mapbtn,.toc button,.rl,.act{min-height:44px}
+ .sheet-head .act,.sheet-head .x,.th,.jump,.rl{min-width:44px}
+ #side .item .cmp-tg{top:0}
+ .filters .chip{min-width:44px}
+ #app .zoom button{min-width:44px;min-height:44px}
+ .near .lab{display:none}
+ #overlay .spot.near .lab{display:none}
+ #side .card .facts b{font-size:15px}
+}
+
+@media(max-width:760px){
+  #side .strip .th,.sheet .chip,.sheet .cmp-tg,.sheet .opt,.sheet .sg2 button,.sheet .ps button,#side .lk,#side .pitem{min-height:44px}
+  #side .strip .th,.sheet .cmp-tg{min-width:44px}
+  #side .item-b .pill{white-space:normal}
+  #side .item-m{white-space:normal}
+  #seg button{min-width:44px}
+  #q{padding-right:100px}
+}
+@media(prefers-reduced-motion:reduce){.side,.plabel,.pin,.city{transition:none!important}}
+
+/* Keep photo controls accessible even for a gallery with a single picture. */
+.lb-btn{min-width:44px;min-height:44px}
+#side .lead,#side .sub,#side .vst b,.mc-t b{font-size:15px}
+@media(max-width:760px){
+ .cr .gal-cap a,.lb-cap a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;vertical-align:middle}
+ .hero-top .cr{padding-block:0}
+ .hero-top .cr .muted{display:inline-block;padding-bottom:4px}
+ .spot.near .sd{outline:1px solid #463e3022}
+ #app .mc-a button{width:44px;height:44px}
+ #app .mapwrap:not(.atlas) .pin .ph:before{content:"";position:absolute;inset:-4px}
+ .sheet-head #sheetClose{min-width:44px;min-height:44px}
+}
 </style>
 </head>
 <body>
@@ -677,7 +1087,7 @@ a.sc:hover{background:var(--ai-soft);color:var(--ai)}
       <div id="listView">
         <div class="lv">
           <div class="brand"><span class="seal" aria-hidden="true"><span>交</span><span>换</span><span>赴</span><span>日</span></span>
-            <div class="brand-t"><h1>日本交换选校图</h1><div class="read">义守应日系 12 所姐妹校</div></div>
+            <div class="brand-t"><h1>日本交换选校图</h1><div class="read">义守应日系 · 12 所姐妹校</div></div>
             <div class="lang" role="group" aria-label="繁简"><a href="index.html" data-lang="hant">繁</a><a href="hans.html" data-lang="hans">简</a></div></div>
           <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
             <input id="q" type="search" placeholder="搜学校、县市、景点" aria-label="搜学校、县市、景点" autocomplete="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="false" aria-controls="qres" aria-autocomplete="list"></div>
@@ -695,13 +1105,13 @@ a.sc:hover{background:var(--ai-soft);color:var(--ai)}
               <button class="chip" data-v="all" aria-pressed="true">全部</button>
               <button class="chip" data-v="tokyo" aria-pressed="false" style="--c:var(--t-tokyo)"><span class="td"></span>东京圈</button>
               <button class="chip" data-v="kyoto" aria-pressed="false" style="--c:var(--t-kyoto)"><span class="td"></span>京都</button>
-              <button class="chip" data-v="region" aria-pressed="false" style="--c:var(--t-region)"><span class="td"></span>中型城市</button>
+              <button class="chip" data-v="region" aria-pressed="false" style="--c:var(--t-region)"><span class="td"></span>中型</button>
               <button class="chip" data-v="rural" aria-pressed="false" style="--c:var(--t-rural)"><span class="td"></span>乡镇</button>
             </div>
             <div class="f-row"><div class="chips" id="f-gate" role="group" aria-label="门槛">
-              <button class="chip" data-v="all" aria-pressed="true">全部门槛</button>
-              <button class="chip" data-v="n2" aria-pressed="false">要 N2</button>
               <button class="chip" data-v="free" aria-pressed="false">不要 N2</button>
+              <button class="chip" data-v="n2" aria-pressed="false">要 N2</button>
+              <button class="chip" data-v="all" aria-pressed="true">全部门槛</button>
             </div>
             <div class="count"><span class="roll" id="sch-count"><span class="cur">12</span></span><span>所</span></div></div>
           </div>
@@ -724,46 +1134,50 @@ a.sc:hover{background:var(--ai-soft);color:var(--ai)}
     <div id="tiles" aria-hidden="true"></div><canvas id="hov" aria-hidden="true"></canvas>
     <div id="pins"></div>
     <div id="overlay"></div>
-    <div class="loading read" id="loading">地图载入中</div>
-    <div class="mapbar">
-      <button class="mapbtn" data-sheet="overview">总览</button>
-      <button class="mapbtn" data-sheet="compare">学校对比</button>
-      <button class="mapbtn" data-sheet="cost">花费对照</button><i></i>
-      <button class="mapbtn" data-sheet="plan">申请条件</button>
-      <button class="mapbtn" data-sheet="check">资格检查</button>
-      <button class="mapbtn" data-sheet="timeline">我的时间表</button><i></i>
-      <button class="mapbtn" data-sheet="degree">双学位</button>
-      <button class="mapbtn" data-sheet="life">生活</button>
-    </div>
+    <div class="loading read" id="loading">地图载入中</div><div id="scale"></div><div id="notice">示意图，未显示街道</div><div id="preview" hidden></div>
+    <nav class="mapbar" aria-label="选校与申请">
+      <button class="more" aria-label="菜单" aria-controls="moreNav" aria-expanded="false">☰</button><div class="map-extra" id="moreNav">      <button class="mapbtn" data-sheet="overview">总览</button>      <button class="mapbtn" data-sheet="compare">对比</button><button class="mapbtn" data-sheet="check">申请</button>      <button class="mapbtn" data-sheet="life">生活</button></div>
+
+
+
+
+
+
+
+    </nav>
     <div class="zoom">
       <button id="zin" aria-label="放大">+</button>
       <button id="zout" aria-label="缩小">−</button>
       <button id="zall" class="all" aria-label="显示全国">全国</button>
     </div>
-    <div class="attr read">地图资料 · <a href="https://github.com/amcharts/amcharts4-geodata" target="_blank" rel="noopener">amCharts</a> · 校园照片 · Wikimedia Commons · 学校位置为约略，精确位置看 Google 地图</div>
+    <div class="attr read">地图资料 · <a href="https://github.com/amcharts/amcharts4-geodata" target="_blank" rel="noopener">amCharts</a> · 照片 Wikimedia Commons<span>学校位置仅供参考，精确位置看 Google 地图</span></div>
   </div>
 </div>
 
 <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="照片">
   <div class="lb-top"><button class="lb-btn" id="lbClose">关闭</button></div>
   <div class="lb-stage"><button class="lb-btn" id="lbPrev" aria-label="上一张">上一张</button><img id="lbImg" alt=""><button class="lb-btn" id="lbNext" aria-label="下一张">下一张</button></div>
-  <div class="lb-cap" id="lbCap"></div>
+  <div class="lb-cap" id="lbCap" aria-live="polite" aria-atomic="true"></div>
 </div>
 <div class="sheet-back" id="sheetBack" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-    <div class="sheet-head"><h2 id="sheetTitle">总览</h2><button class="x" id="sheetClose">关闭</button></div>
-    <div class="sheet-body">
+    <nav class="rail" id="rail" aria-label="切换页面"></nav>
+    <div class="sheet-head"><h2 id="sheetTitle">总览</h2><button hidden id="trayLink" aria-label="已选学校对比"></button><button class="act" id="applyNow">申请</button><button class="x" id="sheetClose">关闭</button></div>
+    <div class="sheet-body" id="sheetBody"><nav class="toc" id="tocM" aria-label="这一页的目录"></nav>
       <div id="sh-overview" class="sh">
-        <div class="sec" id="fav-sec" hidden><h3 id="fav-title"></h3><p class="fine">十二所里只有这三所整理了软体、AI 课程的资料，所以这张表只比这三所。</p><div id="fav-table"></div><div class="impact"><span class="impact-label">重点</span><p id="fav-impact"></p></div></div>
+        <div class="sec"><h3>十二所一眼看完</h3><div class="gl-t"><div class="chips" id="gl-sort" role="group" aria-label="排序"></div><button class="act primary" id="glGo" hidden></button></div><div class="gl" id="gl"></div>
+          <p class="fine">最冷月是离学校较近的气象厅观测站的平均最低气温。按 ＋ 选 2 到 4 所，可以并排对比。</p></div>
         <div class="sec"><h3>先看结论</h3><div class="results">
           <div class="row"><div class="num">12</div><div class="what">应日系 2026 年列出的日本姐妹校</div><div class="tags"><span class="tag">其中 8 所要 N2</span></div><div class="why">德岛文理、青森、西九州的每月花费没查到；德岛文理、青森交换生的宿舍价格也没查到。</div></div>
           <div class="row"><div class="num">4</div><div class="what">没有 N2 也能申请</div><div class="tags"><button class="tag" data-open="toyo">东洋</button><button class="tag" data-open="obirin">樱美林</button><button class="tag" data-open="tama">多摩</button><button class="tag" data-open="shibaura">芝浦</button></div><div class="why">樱美林、多摩要先过义守的英语毕业门槛，芝浦要英语 CEFR B2；东洋要 JLPT N3 或英语 CEFR B2，没有成绩的交东洋的「English-Language Ability Certificate」。芝浦以英语授课为主。</div></div>
           <div class="row"><div class="num">6.7～11.5 万</div><div class="what">新潟、京都府立、松本、驹泽每月的估计花费</div><div class="tags"><button class="tag" data-open="niigata">新潟</button><button class="tag" data-open="kpu">京都府立</button><button class="tag" data-open="matsumoto">松本</button><button class="tag" data-open="komazawa">驹泽</button></div><div class="why">新潟约 6.7～8.7 万（官方分项加总），京都府立和松本约 9～11 万（估算），驹泽约 11.5 万（学长的实际花费）。其他学校见「花费对照」。</div></div>
           <div class="row"><div class="num">2</div><div class="what">可以走的申请时间</div><div class="tags"><span class="tag">大二下 2 月申请 · 大三去</span><span class="tag">大三下 2 月申请 · 大四去</span></div><div class="why">要 N2 的学校，大四去比大三去多一年准备。</div></div>
         </div></div>
+        <div class="sec" id="fav-sec" hidden><h3 id="fav-title"></h3><p class="fine">十二所里只有这三所整理了软体、AI 课程的资料，所以这张表只比这三所。</p><div id="fav-table"></div><div class="impact"><span class="impact-label">重点</span><p id="fav-impact"></p></div></div>
       </div>
       <div id="sh-cost" class="sh">
         <div class="sec"><h3>每个月要花多少</h3>
+          <div class="bg"><label class="bg-h" for="bgR">每月预算 <output id="bgV" for="bgR">12 万</output><span>日元</span></label><input type="range" id="bgR" min="6" max="18" step="0.5" value="12"><div class="bg-g" id="bgG" aria-live="polite"></div></div>
           <div class="chart" id="chart"></div>
           <div class="note read"><span>长条 · 估计的范围</span><span>圆点 · 单一数字</span><span>菱形 · 签证要证明的生活费</span><span>官方 · 学校官网</span><span>官方分项 · 把学校官网列的各项加起来</span><span>学长 · 义守学生的交换报告</span><span>估算 · 住宿费加每月约 5～6 万日常开销</span></div>
           <p class="muted">德岛文理交换生的住宿和花费没查到；青森、西九州的每月花费没查到。</p></div>
@@ -775,14 +1189,14 @@ a.sc:hover{background:var(--ai-soft);color:var(--ai)}
         <div class="sec"><div class="sec-head"><h3>依据</h3><span class="read">资料截至 2026-11-23</span></div>
           <p>以下是应用日语学系 2026 年日本姐妹校交换的甄选规定（114.12.29 系务会议通过）。2027、2028 年的版本还没查到公告。</p></div>
         <div class="sec"><h3>申请资格</h3>
-          <div class="lst">
-            <div class="li"><div class="li-k">年级</div><div>有义守学籍的大学部、进修部 1、2、3 年级学生。</div></div>
-            <div class="li"><div class="li-k">语言能力</div><div>姐妹校有语言能力规定的（见下表），申请时要交语言能力证明。</div></div>
-            <div class="li"><div class="li-k">成绩</div><div>前一学期的学业成绩在全班前 40%。</div></div>
-            <div class="li"><div class="li-k">操行</div><div>操行成绩 85 分以上，而且没有惩处记录。</div></div>
-            <div class="li"><div class="li-k">出席率</div><div>在学期间每个学期、每一门修的课，出席率都要高于 60%（不含 60%）。</div></div>
-            <div class="li"><div class="li-k">系上不推荐</div><div>延修生、休学学生和当学期毕业的学生。</div></div>
-            <div class="li"><div class="li-k">健康</div><div>身心健康状况要符合国外学校的入学规定。</div></div>
+          <div class="el">
+            <div class="li"><div class="big">1～3<small>年级</small></div><div class="li-k">年级</div><div>有义守学籍的大学部、进修部 1、2、3 年级学生。</div></div>
+            <div class="li"><div class="big"><span data-ic="talk"></span></div><div class="li-k">语言能力</div><div>姐妹校有语言能力规定的（见下表），申请时要交语言能力证明。</div></div>
+            <div class="li"><div class="big">前 40%</div><div class="li-k">成绩</div><div>前一学期的学业成绩在全班前 40%。</div></div>
+            <div class="li"><div class="big">85<small>分以上</small></div><div class="li-k">操行</div><div>操行成绩 85 分以上，而且没有惩处记录。</div></div>
+            <div class="li"><div class="big">高于 60%</div><div class="li-k">出席率</div><div>在学期间每个学期、每一门修的课，出席率都要高于 60%（不含 60%）。</div></div>
+            <div class="li"><div class="big"><span data-ic="ask"></span></div><div class="li-k">系上不推荐</div><div>延修生、休学学生和当学期毕业的学生。</div></div>
+            <div class="li"><div class="big"><span data-ic="user"></span></div><div class="li-k">健康</div><div>身心健康状况要符合国外学校的入学规定。</div></div>
           </div>
           <p class="fine">另外依义守《国际交换学生出国研习甄选办法》和《选送「学海飞飏」「学海惜珠」学生出国研修甄选办法》的规定办理。附在 2026 年规定后面的是《学生赴海外交换研习甄选办法》（109 年修正全文及名称），和前一个是不是同一份，没核对。</p></div>
         <div class="sec"><h3>各校语言要求和名额</h3>
@@ -829,17 +1243,13 @@ a.sc:hover{background:var(--ai-soft);color:var(--ai)}
         <div class="sec"><h3>义守的规定和来源</h3><div class="links" id="isu-links"></div></div>
       </div>
       <div id="sh-compare" class="sh">
-        <div class="sec"><p>并排看 2 到 4 所学校的地点、交通、每月花费、住宿、语言要求、名额和课程。内容取自各校的学校卡、申请条件页和各校的官方资料，出处列在每所学校的最后一行，没有的写「没查到」。</p></div>
-        <div class="sec"><div class="sec-head"><h3>学校</h3><span class="read">2 到 4 所</span></div><div class="chips" id="cmpPick"></div></div>
+        <div class="sec"><div class="sec-head"><h3>选学校</h3><span class="read">2 到 4 所</span></div><div class="chips" id="cmpPick"></div></div>
         <div class="sec" id="cmpOut"></div>
       </div>
       <div id="sh-check" class="sh">
-        <div class="sec"><div class="sec-head"><h3>依据</h3><span class="read">按 2026 版</span></div>
-          <p>对照应用日语学系 2026 年日本姐妹校交换的甄选规定（114.12.29 系务会议通过）的申请资格和附件一，看填入的条件符不符合全部学校都要的条件，以及各校的语言要求。2027、2028 年的规定可能不同。</p>
-          <p class="fine">填的内容只在这台装置的浏览器里计算，不保存，也不送出。</p>
-          <div class="links" id="ckSrc"></div></div>
         <form class="sec ck" id="ckForm" autocomplete="off" novalidate>
           <h3>条件</h3>
+          <p class="fine">填的内容只在这台装置的浏览器里计算，不保存，也不送出。</p>
           <fieldset class="q"><legend>申请时的年级</legend><div class="opts">
             <label class="opt"><input type="radio" name="ck-grade" value="1"><span>大一</span></label>
             <label class="opt"><input type="radio" name="ck-grade" value="2"><span>大二</span></label>
@@ -874,15 +1284,18 @@ a.sc:hover{background:var(--ai-soft);color:var(--ai)}
             <span class="fine">义守成绩怎么换成 4 分制，没查到，要问系办</span></div></fieldset>
           <div><button class="act" type="reset" id="ckReset">清空</button></div>
         </form>
-        <div class="sec" aria-live="polite"><h3>全部学校都要的条件</h3><div id="ckGen"></div>
+        <div class="sec" id="ckRes"><h3>现在的结果</h3><div class="now" id="ckNow" aria-live="polite"></div></div>
+        <div class="sec"><h3>全部学校都要的条件</h3><div id="ckGen"></div>
           <p class="fine">另外，休学学生系上不推荐，身心健康状况要符合国外学校的入学规定；这两条这里不算。</p></div>
-        <div class="sec" aria-live="polite"><h3>各校在附件一的要求</h3>
+        <div class="sec"><h3>各校在附件一的要求</h3>
           <p class="fine">这里只看附件一的语言要求；要能申请，上面「全部学校都要的条件」也都要符合。附件一原文写「本表仅供参考」。</p>
           <div class="results" id="ckSch"></div><div id="ckToyo"></div></div>
+        <div class="sec basis"><div class="sec-head"><h3>依据</h3><span class="read">按 2026 版</span></div>
+          <p>对照应用日语学系 2026 年日本姐妹校交换的甄选规定（114.12.29 系务会议通过）的申请资格和附件一，看填入的条件符不符合全部学校都要的条件，以及各校的语言要求。2027、2028 年的规定可能不同。</p>
+          <div class="links" id="ckSrc"></div></div>
+        <button class="now-b" id="ckBar" type="button"></button>
       </div>
       <div id="sh-timeline" class="sh">
-        <div class="sec"><div class="sec-head"><h3>依据</h3><span class="read">按 2026 版推算</span></div>
-          <p>按入学学年和出发年级，推算什么时候申请、看哪一学期的排名、出席率管到哪几个学期、日检最晚考哪一次、什么时候出发，以及回国后办学分抵免的期限。全部按应用日语学系 2026 年的甄选规定推算，月份以系办公告为准。</p></div>
         <form class="sec ck" id="tlForm" autocomplete="off">
           <h3>入学和出发</h3>
           <fieldset class="q"><legend>入学学年</legend><div class="opts" id="tlYears"></div></fieldset>
@@ -890,7 +1303,9 @@ a.sc:hover{background:var(--ai-soft);color:var(--ai)}
             <label class="opt"><input type="radio" name="tl-go" value="3"><span>大三</span></label>
             <label class="opt"><input type="radio" name="tl-go" value="4"><span>大四</span></label></div></fieldset>
         </form>
-        <div class="sec" aria-live="polite"><h3>各个时间点</h3><div id="tlOut"></div></div>
+        <div class="sec"><h3>各个时间点</h3><div id="tlOut"></div></div>
+        <div class="sec basis"><div class="sec-head"><h3>依据</h3><span class="read">按 2026 版推算</span></div>
+          <p>按入学学年和出发年级，推算什么时候申请、看哪一学期的排名、出席率管到哪几个学期、日检最晚考哪一次、什么时候出发，以及回国后办学分抵免的期限。全部按应用日语学系 2026 年的甄选规定推算，月份以系办公告为准。</p></div>
       </div>
       <div id="sh-degree" class="sh">
         <div class="sec"><div class="sec-head"><h3>先看结论</h3><span class="read" id="dg-date"></span></div><p>这一页整理的是想同时修软体或 AI 的人可以走的几条路。</p><div class="results" id="dg-sum"></div></div>
@@ -1119,11 +1534,18 @@ function phList(kind, key){
   if (kind === 'g'){ var a = String(key).split('/'), m = PH5 && PH5[a[0]]; return (m && m[a.slice(1).join('/')]) || []; }
   return (PH[kind] && PH[kind][key]) || [];
 }
-function credit(p){ return (p.n ? esc(p.n) + ' · ' : '') + '拍摄 ' + esc(p.a) + (p.y ? ' · ' + esc(p.y) + ' 年' : '') + ' · ' + esc(p.l) + ' · <a href="' + p.p + '" target="_blank" rel="noopener">看原图页</a>'; }
+function licenseLink(label){
+  var cc=/^CC (BY(?:-SA)?) ([1-4]\.\d)( jp)?$/.exec(label);
+  var path=cc ? 'licenses/'+cc[1].toLowerCase()+'/'+cc[2]+'/'+(cc[3]?'jp/':'') : label==='CC0' ? 'publicdomain/zero/1.0/' : '';
+  return path ? '<a target="_blank" rel="noopener" href="https://creativecommons.org/'+path+'">'+esc(label)+'</a>' : esc(label);
+}
+function credit(p){ return (p.l==='Attribution' ? 'Copyright © National Land Image Information (Color Aerial Photographs), Ministry of Land, Infrastructure, Transport and Tourism · ' : '') + (p.n ? esc(p.n) + ' · ' : '') + '拍摄 ' + esc(p.a) + (p.y ? ' · ' + esc(p.y) + ' 年' : '') + ' · ' + licenseLink(p.l) + ' · <a href="' + p.p + '" target="_blank" rel="noopener">看原图页</a>'; }
 /* 小图：photos/t/ 里宽 240 的 webp（tools/thumbs.py 出），列表、照片条、标记用它；读不到就换回原图 */
 function tn(f){ return 'photos/t/' + f.slice(7).replace(/\//g, '_').replace(/\.\w+$/, '.webp'); }
 /* 小图标：分类和按钮共用一套，24 格、只用线条或实心一种颜色 */
 var ICO = {
+  grid:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+  chk:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="m8 12.3 2.8 2.8L16 9.5"/>',
   must:'<path fill="currentColor" d="m12 2.8 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/>',
   food:'<path d="M7 3v6.5a2.5 2.5 0 0 0 5 0V3M9.500 3v18M17.500 21V3c-2 1-3 3.500-3 6.500 0 2 1 3 3 3"/>',
   nature:'<path fill="currentColor" d="M12 2.500 5.500 11h3L4 17.500h6.700V21.500h2.600V17.500H20L15.500 11h3z"/>',
@@ -1168,20 +1590,25 @@ var warmed = {};
 function warm(f){ if (f && !warmed[f]){ warmed[f] = 1; new Image().src = f; } }
 function thumbHTML(s){ var l = phList('c', s.id); return l.length ? pic(l[0].f, s.zh + '校园照片') : artSVG(s.art, s.zh + '所在地的插画'); }
 function stripHTML(kind, key, l, cls){
-  return '<div class="strip' + (cls ? ' ' + cls : '') + '" data-kind="' + kind + '" data-key="' + esc(key) + '">' + l.map(function(p, i){ return '<button class="th' + (i === 0 && !cls ? ' on' : '') + '" data-i="' + i + '" aria-label="第 ' + (i + 1) + ' 张照片">' + pic(p.f, '') + '</button>'; }).join('') + '</div>';
+  return '<div class="strip' + (cls ? ' ' + cls : '') + '" data-kind="' + kind + '" data-key="' + esc(key) + '">' + l.map(function(p, i){ return '<button class="th' + (i === 0 && !cls ? ' on' : '') + '" data-i="' + i + '"' + (!cls ? ' aria-pressed="' + (i===0) + '"' : '') + ' aria-label="第 ' + (i + 1) + ' 张照片">' + pic(p.f, '') + '</button>'; }).join('') + '</div>';
 }
+document.addEventListener('load',function(e){
+  var img=e.target;
+  if(img.matches && img.matches('.gal-main img')) img.classList.toggle('portrait',img.naturalHeight>img.naturalWidth);
+},true);
 function heroHTML(s){
   var l = phList('c', s.id);
   if (!l.length) return '<figure class="hero-img">' + artSVG(s.art, s.zh + '所在地的插画') + '<figcaption class="read">' + esc(s.artCap) + '</figcaption></figure>';
   return '<figure class="hero-img gal" data-kind="c" data-key="' + s.id + '"><div class="hero-top"><button class="gal-main" data-open-lb="0" aria-label="放大照片" style="background-image:url(' + tn(l[0].f) + ')"><img src="' + l[0].f + '" alt="' + esc(s.zh) + '校园照片" decoding="async"></button>' +
     (GAL_WARN[s.id] ? '<span class="warn-p">' + GAL_WARN[s.id] + '</span>' : '') + (l.length > 1 ? '<span class="cnt">1 / ' + l.length + '</span>' : '') +
-    '<button class="cr-b" aria-label="照片出处" aria-expanded="false">i</button><div class="cr" hidden><b>照片出处</b><span class="gal-cap">' + credit(l[0]) + '</span>' + (GAL_NOTE[s.id] ? '<br><span class="muted">' + esc(GAL_NOTE[s.id]) + '</span>' : '') + '</div></div>' +
+    '<div class="cr"><span class="gal-cap">' + credit(l[0]) + '</span>' + (GAL_NOTE[s.id] ? '<br><span class="muted">' + esc(GAL_NOTE[s.id]) + '</span>' : '') + '</div></div>' +
     (l.length > 1 ? stripHTML('c', s.id, l, '') : '') + '</figure>';
 }
 var lbState = null;
 function openLB(kind, key, i){
   var l = phList(kind, key); if (!l.length) return;
-  lbState = { kind:kind, key:key, i:i, l:l };
+  lbState = { kind:kind, key:key, i:i, l:l, trigger:document.activeElement };
+  $('#app').inert = true; $('#sheetBack').inert = true;
   showLB(); $('#lb').hidden = false; $('#lbClose').focus();
 }
 function showLB(){
@@ -1202,7 +1629,17 @@ function phName(kind, key){
   return BY[key] ? BY[key].zh : '';
 }
 function stepLB(d){ if (!lbState) return; lbState.i = (lbState.i + d + lbState.l.length) % lbState.l.length; showLB(); }
-function closeLB(){ $('#lb').hidden = true; lbState = null; }
+function closeLB(){
+  var t=lbState && lbState.trigger;
+  $('#lb').hidden=true; lbState=null;
+  $('#sheetBack').inert=false; $('#app').inert=sheetOpen();
+  if(t && t.isConnected) t.focus({preventScroll:true});
+}
+function cycleDialog(e,root){
+  var nodes=$$('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]',root).filter(function(el){return el.tabIndex>=0 && el.getClientRects().length && !el.closest('[inert]');});
+  var last=nodes.length-1,at=nodes.indexOf(document.activeElement);
+  if(last>=0 && (at<0 || at===(e.shiftKey?0:last))){e.preventDefault();nodes[e.shiftKey?last:0].focus();}
+}
 var CITIES = [
  ['札幌',43.062,141.354,0],['仙台',38.268,140.870,0],['东京',35.681,139.767,0],['名古屋',35.181,136.906,0],['大阪',34.694,135.502,0],['京都',35.011,135.768,1],['广岛',34.385,132.455,0],['福冈',33.590,130.402,0],
  ['新潟',37.916,139.036,1],['松本',36.238,137.972,1],['德岛',34.070,134.554,1],['青森',40.824,140.740,1],['佐贺',33.249,130.299,1],['横滨',35.444,139.638,2],['八王子',35.666,139.316,3],['町田',35.548,139.446,3],['藤沢',35.339,139.490,3],['大宫',35.906,139.624,3],['涩谷',35.658,139.702,3],['新宿',35.690,139.700,3]
@@ -1219,11 +1656,11 @@ var LIMIT = [proj(122, 46.5), proj(149, 24)];
 function centerOf(a, b){ return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
 
 /* ---------- 手机的底部面板：三段高度（收起、一半、展开） ---------- */
-var snap = 'half', TOP = 64, booting = true;
+var snap = 'peek', TOP = 64, booting = true;
 function sideH(s){
   if (!isMobile()) return 0;
   s = s || snap;
-  return Math.round(s === 'peek' ? 116 : H * (s === 'full' ? .9 : $('#side').classList.contains('card-open') ? .56 : .48));
+  return Math.round(H * (s === 'peek' ? .32 : s === 'full' ? .92 : .56));
 }
 /* 地图看得见的高度；面板全展开时按一半算，收回来时画面才不会跳 */
 function viewH(){ return isMobile() ? Math.max(H - (snap === 'full' ? sideH('half') : sideH()), 200) : H; }
@@ -1236,7 +1673,7 @@ function syncSide(){
   $('#app').setAttribute('data-snap', snap);
   $('#grab').setAttribute('aria-expanded', String(snap === 'full'));
 }
-function setCardOpen(on){ $('#side').classList.toggle('card-open', on); if (isMobile() && (on || snap !== 'full')) snap = 'half'; syncSide(); }
+function setCardOpen(on){ $('#side').classList.remove('school-open'); $('#side').classList.toggle('card-open', on); if(isMobile()) snap=on?'half':book.snap; syncSide(); }
 
 /* ---------- 画面：view 是现在该看到的；lay 是标记排好时的 ----------
    拖动、缩放时只用 CSS transform 移动画好的图块和标记层，停下来（或差得太多）才重排标记。 */
@@ -1249,7 +1686,7 @@ function keepIn(){
   if (y !== c[1]) view.ty = midY() - y * view.k;
 }
 function apply(){
-  keepIn(); lastMove = performance.now(); hideHover();
+  keepIn(); lastMove = performance.now(); hideHover(); $('#preview').hidden = true;
   placeTiles(); moveOverlay();
   clearTimeout(settleT); settleT = setTimeout(settle, 90);
 }
@@ -1257,13 +1694,14 @@ function apply(){
 function applySoon(){ if (!raf) raf = requestAnimationFrame(function(){ raf = 0; apply(); }); }
 function settle(){
   clearTimeout(settleT);
-  if (lv && lv.k !== view.k){ olds.push(lv); lv = newLevel(view); placeTiles(); }
+  if (lv && lv.k !== view.k){ retire(lv); lv = newLevel(view); placeTiles(); }
   tilesEl.setAttribute('data-view', [view.k, view.tx, view.ty].join());
   if (lay.k !== view.k || lay.tx !== view.tx || lay.ty !== view.ty) updateOverlay();
 }
 /* 平移：两层一起移。缩放：学校标记逐个移（最多十来个），其余标签整层跟着地图放大缩小，差到两三成才重排一次 */
 var pinsEl = $('#pins'), pinsMoved = false;
 function moveOverlay(){
+  if (syncNear()){ updateOverlay(); return; }
   var r = view.k / lay.k, ox = view.tx - lay.tx * r, oy = view.ty - lay.ty * r, tr = 'translate3d(' + ox.toFixed(2) + 'px,' + oy.toFixed(2) + 'px,0)';
   if (r === 1 && !pinsMoved){
     if (Math.abs(ox) > W * .3 || Math.abs(oy) > H * .3){ updateOverlay(); return; }
@@ -1273,6 +1711,25 @@ function moveOverlay(){
   if (!pinsMoved){ pinsMoved = true; pinsEl.style.transform = ''; }
   overlay.style.transform = tr + ' scale(' + r.toFixed(4) + ')'; placeCard();
   for (var e = pinsEl.firstChild; e; e = e.nextSibling) e.style.transform = 'translate(' + (e._a[0] * view.k + view.tx + e._ox).toFixed(1) + 'px,' + (e._a[1] * view.k + view.ty + e._oy).toFixed(1) + 'px)';
+}
+/* 这一次不显示的标签也要跟到新位置：它还在淡出，留在旧位置会看到一个掉队的影子 */
+function stick(e){ if (e._a) put(e, e._a, e._a[0] * view.k + view.tx + e._ox, e._a[1] * view.k + view.ty + e._oy); }
+/* 周边地点从多大的倍率开始显示：最多 6 倍（和 atlas／local 同一条线）；北海道这类大县、离学校很远的景点，本来就要在更小的倍率看，
+   就用刚好装下它们的倍率打八折。全国（1 倍）一定不显示。选了什么都不改，只管显不显示。 */
+var nearOn = true, nearMemo = { key:'', z:0 }, focusFit = { key:'', k:0 };
+function nearMin(){
+  if (!selected && !selPref) return 0;
+  var f = focusKey(), key = [selected, selPref, allSpots, f, focusFit.key, focusFit.k, W, H, snap, kFit].join();
+  if (nearMemo.key !== key){
+    var k = (selected ? schoolFit(selected) : prefFit(selPref) || [0, 0, kFit * 6])[2];
+    if (f && focusFit.key === f) k = Math.min(k, focusFit.k);
+    nearMemo = { key:key, z:Math.max(1.2, Math.min(6, k / kFit * .8)) };
+  }
+  return nearMemo.z;
+}
+function syncNear(){
+  var on = view.k / kFit >= nearMin(); if (on === nearOn) return false;
+  nearOn = on; wrapEl.classList.toggle('no-near', !on); return true;
 }
 /* 把标记放到画面上 (x, y)；a 是它在地图上的点，动画中间照 a 和偏移量移动 */
 function put(e, a, x, y){ e._a = a; e._ox = x - (a[0] * view.k + view.tx); e._oy = y - (a[1] * view.k + view.ty); e.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; }
@@ -1296,7 +1753,7 @@ function flyTo(cx, cy, k, dur){
   if (reduced || booting || !dur || W < 2){ end(); return; }
   prefetch(cx, cy, k);
   var p = flyPath(curCenter(), view.k, [cx, cy], k), tok = flyToken, t0 = 0;
-  var ms = Math.max(260, Math.min(1000, p.S * 400));
+  var ms = Math.max(260, Math.min(dur,900, p.S * 400));
   flyTimer = setTimeout(function(){ if (tok === flyToken){ cancelAnimationFrame(anim); end(); } }, ms + 400);
   anim = requestAnimationFrame(function step(now){
     if (tok !== flyToken) return;
@@ -1348,7 +1805,7 @@ function resize(){
   if (r.width < 2) return;
   W = r.width; H = r.height; rect = r;
   syncSide(); measureUI();
-  var h = isMobile() ? H - sideH('half') : H;
+  var h = isMobile() ? H - sideH('peek') : H;
   kFit = Math.min((W - 40) / Math.abs(HOME[1][0] - HOME[0][0]), (Math.max(h, 220) - TOP - foot() - 6) / Math.abs(HOME[1][1] - HOME[0][1]));
   lay.k = NaN;
   if (home) flyHome(0); else { setView(c[0], c[1], clampK(z * kFit)); settle(); }
@@ -1467,21 +1924,21 @@ function paint(ctx, k, x0, y0, w, h, plain){
   function lines(list, pad, l){ var n = 0; ctx.beginPath(); for (var i = 0; i < list.length; i++) if (near(list[i].b, pad)){ line(list[i], l); n++; } return n; }
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.lineJoin = ctx.lineCap = 'round';
   ctx.fillStyle = PAL.sea; ctx.fillRect(0, 0, w, h);
-  if (!plain && k < kFit * 8){
-    ctx.beginPath();
-    for (var d = 110; d <= 160; d += 5){ var gx = d * KU * k - x0; if (gx > -1 && gx < w + 1){ ctx.moveTo(gx, 0); ctx.lineTo(gx, h); } }
-    for (d = 10; d <= 55; d += 5){ var gy = proj(0, d)[1] * k - y0; if (gy > -1 && gy < h + 1){ ctx.moveTo(0, gy); ctx.lineTo(w, gy); } }
-    ctx.strokeStyle = PAL.grat; ctx.lineWidth = .7; ctx.stroke();
-  }
-  if (lines(coast, 33, L - 2)){ [[PAL.w1, 64], [PAL.w2, 34], [PAL.w3, 13]].forEach(function(s){ ctx.strokeStyle = s[0]; ctx.lineWidth = s[1]; ctx.stroke(); }); }
+
+
+
+
+
+
+
   var by = {};
-  lands.forEach(function(a){ if (near(a.b, 3)){ var c = prefTint[a.id] ? PAL.t[prefTint[a.id]] : PAL.land; (by[c] = by[c] || []).push(a); } });
-  if (lines(coast, 3, L)){ ctx.strokeStyle = PAL.coast; ctx.lineWidth = 2.4; ctx.stroke(); }
+  lands.forEach(function(a){ if (near(a.b, 3)){ var c = PAL.land; (by[c] = by[c] || []).push(a); } });
+  if (lines(coast, 3, L)){ ctx.strokeStyle = PAL.coast; ctx.lineWidth = 1.55; ctx.stroke(); }
   Object.keys(by).forEach(function(c){
     ctx.beginPath(); by[c].forEach(function(a){ a.rings.forEach(function(r){ if (near(r.b, 1)) line(r, L); }); });
     ctx.fillStyle = c; ctx.fill('evenodd');
   });
-  if (lines(border, 2, L)){ ctx.strokeStyle = PAL.edge; ctx.lineWidth = 1; ctx.stroke(); }
+  if (lines(border, 2, L)){ ctx.strokeStyle = PAL.edge; ctx.lineWidth = .65; ctx.stroke(); }
   if (plain) return;
   var s = selPref && prefGeo[selPref];
   if (s && near(s.b, 3)){ ctx.beginPath(); s.rings.forEach(function(r){ if (near(r.b, 3)) line(r, L); }); ctx.strokeStyle = PAL.ai; ctx.lineWidth = 2.2; ctx.stroke(); }
@@ -1495,6 +1952,8 @@ function newCanvas(w, h){ var c = document.createElement('canvas'); c.width = Ma
 /* 一层图块；v 是它要对准的画面 */
 function newLevel(v){ var el = document.createElement('div'); el.className = 'lvl'; tilesEl.appendChild(el); return { k:v.k, el:el, t:{}, ox:Math.floor(-v.tx / T), oy:Math.floor(-v.ty / T) }; }
 function dropLevel(L){ if (!L) return; for (var q in L.t) if (pool.length < 24) pool.push(L.t[q]); L.el.remove(); }
+/* 换倍率：这一层退到下面垫着。还画着上一个选区线条的图块先丢掉 */
+function retire(L){ Object.keys(L.t).forEach(function(q){ var c = L.t[q]; if (c._v < lineVer){ c.remove(); delete L.t[q]; if (pool.length < 24) pool.push(c); } }); olds.push(L); }
 function placeLevel(L){
   var r = view.k / L.k, x = L.ox * T * r + view.tx, y = L.oy * T * r + view.ty;
   if (r === 1){ x = Math.round(x * DPR) / DPR; y = Math.round(y * DPR) / DPR; }
@@ -1503,17 +1962,17 @@ function placeLevel(L){
 function placeTiles(){
   if (!lv) return;
   var r = view.k / lv.k;
-  if (next){ var n = view.k / next.k; if (n > .55 && n < 1.8){ olds.push(lv); lv = next; next = null; lv.el.style.visibility = ''; r = n; } }
-  if (r > 2.1 || r < .48){ olds.push(lv); lv = newLevel(view); }
+  if (next){ var n = view.k / next.k; if (n > .55 && n < 1.8){ retire(lv); lv = next; next = null; tilesEl.appendChild(lv.el); /* 途中新开的层排在它后面，要放回最上面，不然旧图盖住新图 */ lv.el.style.visibility = ''; r = n; } }
+  if (r > 2.8 || r < .42){ retire(lv); lv = newLevel(view); }
   while (olds.length > 2) dropLevel(olds.shift());
-  placeLevel(baseMap); olds.forEach(placeLevel); placeLevel(lv); if (next) placeLevel(next);
+  placeLevel(baseMap); olds.forEach(placeLevel); placeLevel(lv); /* 目的层隐藏时不必每帧更新变换。 */
   pumpSoon();
 }
 /* 还缺（或过时）的图块，离画面中心近的先画；pad 是画面外多准备几块 */
 function missing(L, v, pad){
   var r = v.k / L.k, a = Math.floor(-v.tx / r / T) - pad, b = Math.floor((W - v.tx) / r / T) + pad, c = Math.floor(-v.ty / r / T) - pad, d = Math.floor((H - v.ty) / r / T) + pad, out = [];
   var mx = (a + b) / 2, my = (c + d) / 2;
-  for (var i = a; i <= b; i++) for (var j = c; j <= d; j++){ var e = L.t[i + '_' + j]; if (!e || e._v !== mapVer) out.push([i, j, Math.abs(i - mx) + Math.abs(j - my)]); }
+  for (var i = a; i <= b; i++) for (var j = c; j <= d; j++){ var e = L.t[i + '_' + j]; if (!e || e._v !== mapVer) out.push([i, j, Math.abs(i - mx) + Math.abs(j - my) - (e && e._v < lineVer ? 1e6 : 0)]); }
   return out.sort(function(p, q){ return p[2] - q[2]; });
 }
 function drawTile(L, i, j){
@@ -1530,14 +1989,15 @@ function trim(L){
 function pumpSoon(){ if (!pumpId && lv) pumpId = requestAnimationFrame(pump); }
 function pump(){
   pumpId = 0; if (!lv) return;
-  var t0 = performance.now(), moving = t0 - lastMove < 80, budget = moving ? 3 : 7, m = missing(lv, view, 0), L = lv, more = false;
+  var t0 = performance.now(), moving = t0 - lastMove < 80, budget = moving ? 1.5 : 6, m = missing(lv, view, 0), L = lv, more = false;
   if (!m.length){
     while (olds.length) dropLevel(olds.pop());
     if (next){ m = missing(next, next.v, 0); L = next; }
-    if (!m.length){ m = missing(lv, view, 1); L = lv; }
+    /* 平移时也先备好画面外一圈，拖到时已经画好；只有缩放途中不备 */
+    if (!m.length && (!moving || lv.k === view.k)){ m = missing(lv, view, 1); L = lv; }
     if (!m.length && baseMap.v !== mapVer && !moving) paintBase();
   }
-  for (var i = 0; i < m.length; i++){ if (i && performance.now() - t0 > budget){ more = true; break; } drawTile(L, m[i][0], m[i][1]); }
+  for (var i = 0; i < m.length; i++){ if (i && m[i][2] >= 0 && performance.now() - t0 > budget){ more = true; break; } drawTile(L, m[i][0], m[i][1]); }
   if (m.length){ trim(lv); more = true; }
   if (more || (baseMap.v !== mapVer)) pumpSoon();
 }
@@ -1553,8 +2013,25 @@ function resetTiles(){
   hovCv.width = Math.round(W * DPR); hovCv.height = Math.round(H * DPR);
   lv = newLevel(view); placeTiles();
 }
-/* 换了颜色、选中的县或距离圈：图块原地重画，看得见的先画 */
-function mapDirty(){ mapVer++; pumpSoon(); }
+/* 换了颜色：图块原地重画，看得见的先画。
+   换了选中的县或距离圈时传 boxes（新旧线条的外框）：没压到线的图块照用；看得见的在同一帧里一起换；
+   画面外的和旧倍率层里的直接丢掉，之后拖进来就不会带着上一个选区的线 */
+var lineVer = 0;
+function mapDirty(boxes){
+  var v = mapVer++;
+  if (boxes){
+    lineVer = mapVer; if (baseMap && baseMap.v === v) baseMap.v = mapVer;
+    olds.concat(lv || [], next || []).forEach(function(L){
+      var r = view.k / L.k;
+      Object.keys(L.t).forEach(function(q){
+        var c = L.t[q], p = q.split('_'), x = p[0] * T, y = p[1] * T, sx = x * r + view.tx, sy = y * r + view.ty;
+        if (c._v === v && !boxes.some(function(b){ return b[2] * L.k > x - 4 && b[0] * L.k < x + T + 4 && b[3] * L.k > y - 4 && b[1] * L.k < y + T + 4; })) c._v = mapVer;
+        else if (L !== lv || sx > W || sy > H || sx + T * r < 0 || sy + T * r < 0){ c.remove(); delete L.t[q]; if (pool.length < 24) pool.push(c); }
+      });
+    });
+  }
+  pumpSoon();
+}
 /* 飞行一开始就把目的地的图块准备好 */
 function prefetch(cx, cy, k){
   if (!lv) return; dropLevel(next); next = null;
@@ -1613,16 +2090,17 @@ function layoutRings(occ){
   var s = selected && BY[selected], list = [], u = 0, c;
   if (s){
     u = KU / (111.32 * Math.cos(s.lat * Math.PI / 180)); c = proj(s.lon, s.lat);
-    list = [.5, 1, 2, 5, 10, 20, 50].filter(function(km){ var px = km * u * view.k; return px > 80 && px < Math.max(W, viewH()) * .8; }).slice(0, 3);
+    list = [1];
   }
   var key = s ? s.id + list.join() : '';
   if (rings.key !== key){
-    rings = { key:key, list:list, u:u, c:c }; mapDirty();
+    var boxes = [rings, { list:list, u:u, c:c }].filter(function(g){ return g.list.length; }).map(function(g){ var R = Math.max.apply(null, g.list) * g.u; return [g.c[0] - R, g.c[1] - R, g.c[0] + R, g.c[1] + R]; });
+    rings = { key:key, list:list, u:u, c:c }; mapDirty(boxes);
     /* 圈本身画在底图上，这里只放公里数 */
     ringEls.forEach(function(e){ e.remove(); });
-    ringEls = list.map(function(km){ var e = document.createElement('div'); e.className = 'rlab'; e.textContent = km + ' 公里'; e._w = textW(e.textContent); e._r = km * u; overlay.insertBefore(e, overlay.firstChild); return e; });
+    ringEls = list.map(function(km){ var e = document.createElement('div'); e.className = 'rlab'; e.textContent = km + ' km'; e._w = textW(e.textContent); e._r = km * u; overlay.insertBefore(e, overlay.firstChild); return e; });
   }
-  return ringEls.map(function(e){ var a = [c[0], c[1] + e._r], p = toScreen(a), bx = [p[0] - e._w / 2 - 4, p[1] - 9, p[0] + e._w / 2 + 4, p[1] + 9]; put(e, a, p[0] - e._w / 2, p[1] - 9); e.style.opacity = hitAny(bx, occ) ? '0' : '1'; return bx; });
+  return ringEls.map(function(e){ var a = [c[0], c[1] + e._r], p = toScreen(a), bx = [p[0] - e._w / 2 - 4, p[1] - 9, p[0] + e._w / 2 + 4, p[1] + 9]; put(e, a, p[0] - e._w / 2, p[1] - 9); e.style.opacity = hitAny(bx, occ) ? '0' : '1'; return bx; }).filter(function(){ return nearOn; });
 }
 function makePin(g){
   var b = document.createElement('button');
@@ -1631,9 +2109,9 @@ function makePin(g){
     b.className = 'pin'; b.setAttribute('aria-label', s.zh);
     b.style.setProperty('--c', TCOL[s.tier]);
     b.innerHTML = '<span class="ph">' + thumbHTML(s) + '</span><span class="lab">' + esc(s.short) + '</span>';
-    b.addEventListener('click', function(e){ e.stopPropagation(); selectSchool(s.id, true); });
-    b.addEventListener('mouseenter', function(){ hot(s.id, true); });
-    b.addEventListener('mouseleave', function(){ hot(s.id, false); });
+    b.addEventListener('click', function(e){ e.stopPropagation(); var row=$('.item-main[data-id="'+s.id+'"]');if(row)row.scrollIntoView({block:'nearest'});selectSchool(s.id, true); });
+    b.addEventListener('mouseenter', function(){ preview(s.id,true); hot(s.id, true); });
+    b.addEventListener('mouseleave', function(){ preview(s.id,false); hot(s.id, false); });
   } else {
     var ids = g.items.map(function(i){ return i.s.id; });
     b.className = 'cluster';
@@ -1647,14 +2125,26 @@ function makePin(g){
   return b;
 }
 function updateOverlay(){
+  syncNear();
   var z = view.k / kFit, occ = uiOcc.slice(), mx = W * .3, my = H * .3;
+  wrapEl.classList.toggle('atlas',z<6);
+  wrapEl.classList.toggle('local',!!selected||z>=6);
+  
+  var kmUnit=view.k*KU/(111.32*Math.cos(Math.atan(Math.sinh(-curCenter()[1]/KU*Math.PI/180))));
+  var km=[500,200,100,50,20,10,5,2,1,.5,.2,.1].find(function(d){return d*kmUnit<=96;})||.1;
+  var scale=$('#scale');
+  if(!isMobile()){
+    scale.style.width=(km*kmUnit)+'px';
+    if(scale.textContent!==km+' km')scale.textContent=km+' km';
+  }
+
   overlay.style.transform = pinsEl.style.transform = ''; pinsMoved = false;
   lay = { k:view.k, tx:view.tx, ty:view.ty, t:performance.now() };
   var groups = [];
   visibleSchools().forEach(function(s){
     var a = proj(s.lon, s.lat), t = toScreen(a), p = { s:s }, g = null;
     /* 选中的学校不并进泡里，永远看得到它自己 */
-    if (s.id !== selected) for (var i = 0; i < groups.length; i++){ var q = groups[i]; if (!q.solo && Math.abs(q.x - t[0]) < 50 && Math.abs(q.y - t[1]) < 46){ g = q; break; } }
+    if (s.id !== selected) for (var i = 0; i < groups.length; i++){ var q = groups[i]; if (!q.solo && (z<2 ? s.tier==='tokyo' && q.items[0].s.tier==='tokyo' : (z<6||s.tier!=='tokyo'||q.items[0].s.tier!=='tokyo') && Math.abs(q.x-t[0])<26 && Math.abs(q.y-t[1])<26)){ g = q; break; } }
     if (g){ var n = g.items.push(p); g.a = [(g.a[0] * (n - 1) + a[0]) / n, (g.a[1] * (n - 1) + a[1]) / n]; var m = toScreen(g.a); g.x = m[0]; g.y = m[1]; }
     else groups.push({ a:a, x:t[0], y:t[1], items:[p], solo:s.id === selected });
   });
@@ -1664,6 +2154,10 @@ function updateOverlay(){
   groups.forEach(function(g){ g.label = g.items.length < 2 ? g.items[0].s.short : (tokyoGroups === 1 && g.items.every(function(i){ return i.s.tier === 'tokyo'; }) ? '东京圈' : g.items.length > 3 ? '' : g.items.map(function(i){ return i.s.short; }).join('、')); });
   /* 组合没变的标记留着用，只换位置 */
   var used = {}, P = isMobile() ? 38 : 46;
+  if(!selected&&z>=6&&groups.length){
+    var tok=groups.filter(function(g){return g.items[0].s.tier==='tokyo';}),coords=tok.map(function(g){return [g.x,g.y];});
+    declutter(coords,65,[],65);tok.forEach(function(g,i){g.x=coords[i][0];g.y=coords[i][1];});
+  }
   groups.forEach(function(g){
     var key = g.items.map(function(i){ return i.s.id; }).join('+'), b = used[key] = pinEls[key] || makePin(g); g.b = b;
     if (g.items.length === 1){ b.classList.toggle('on', key === selected); g.box = [g.x - P / 2 - 2, g.y - P - 11, g.x + P / 2 + 2, g.y]; }
@@ -1672,6 +2166,10 @@ function updateOverlay(){
       b.setAttribute('aria-label', (g.label ? g.label + '，' : '') + g.items.length + ' 所学校');
       g.box = [g.x - 32, g.y - 32, g.x + 32, g.y + 32];
     }
+    if(z<6){
+      g.box=[g.x-8,g.y-8,g.x+8,g.y+8];
+      if(g.items.length>1){g.label=(g.label+' '+g.items.length).trim(); b.lastChild.textContent=g.label;b.lastChild.hidden=false;}
+    }
     occ.push(g.box);
   });
   Object.keys(pinEls).forEach(function(k){ if (!used[k]) pinEls[k].remove(); }); pinEls = used;
@@ -1679,10 +2177,11 @@ function updateOverlay(){
     /* 名字依次试右、左、上、下，要不碰到别的标记，也不超出画面；都放不下时学校照样放右边，泡就只留数字 */
     if (g.label){
       var w = textW(g.label) + 16, one = g.items.length === 1, dx = one ? P / 2 + 3 : 34, cy = one ? g.y - P + 14 : g.y, up = one ? g.y - P - 37 : g.y - 60;
-      var cands = [['r', [g.x + dx, cy - 13, g.x + dx + w + 4, cy + 13]], ['l', [g.x - dx - w - 4, cy - 13, g.x - dx, cy + 13]], ['t', [g.x - w / 2 - 2, up, g.x + w / 2 + 2, up + 25]], ['b', [g.x - w / 2 - 2, g.y + (one ? 3 : 34), g.x + w / 2 + 2, g.y + (one ? 28 : 59)]]];
+      if(z<6){dx=10;cy=g.y;up=g.y-35;one=true;}
+      var cands = [['r', [g.x + dx, cy - 13, g.x + dx + w + 4, cy + 13]], ['l', [g.x - dx - w - 4, cy - 13, g.x - dx, cy + 13]], ['t', [g.x - w / 2 - 2, up, g.x + w / 2 + 2, up + 25]], ['b', [g.x - w / 2 - 2, g.y + (z<6 ? 10 : one ? 3 : 34), g.x + w / 2 + 2, g.y + (z<6 ? 35 : one ? 28 : 59)]]];
       var pick = null, inside = g.x > 0 && g.x < W;
       for (var c = 0; c < 4 && !pick; c++){ var q = cands[c][1]; if (!hitAny(q, occ) && !(inside && (q[0] < 2 || q[2] > W - 2))) pick = cands[c]; }
-      if (!pick) pick = one ? cands[0] : ['x', null];
+      if (!pick) pick = ['x', null];
       g.b.setAttribute('data-l', pick[0]); g.lab = pick[1]; if (pick[1]) occ.push(pick[1]);
     }
     put(g.b, g.a, g.x, g.y);
@@ -1696,10 +2195,9 @@ function updateOverlay(){
   cityEls.forEach(function(e){
     var s = toScreen(e._p), need = [1, 2.2, 6, 14][e._lvl];
     var bx = [s[0] - 5, s[1] - 11, s[0] - 5 + e._w, s[1] + 12];
-    var vis = z >= need && s[0] > -mx && s[0] < W + mx && s[1] > -my && s[1] < H + my && !hitAny(bx, occ) && !hitAny(bx, yield_);
-    /* 看不见的不用移 */
+    var vis = (z<2 ? /^(札幌|仙台|东京|大阪|福冈)$/.test(e.textContent) : z>=need) && s[0] > -mx && s[0] < W + mx && s[1] > -my && s[1] < H + my && !hitAny(bx, occ) && !hitAny(bx, yield_);
     if (e._v !== vis){ e._v = vis; e.style.opacity = vis ? '1' : '0'; }
-    if (vis){ put(e, e._p, s[0] - 5, s[1] - 11); occ.push(bx); }
+    put(e, e._p, s[0] - 5, s[1] - 11); if (vis) occ.push(bx);
   });
   layoutPrefLabels(occ.concat(yield_), false);
   layoutCard();
@@ -1707,8 +2205,8 @@ function updateOverlay(){
 /* 地图上固定的按钮栏、缩放、出处条，县名和地点名要避开；只在尺寸变化时量一次 */
 var uiOcc = [];
 function measureUI(){
-  uiOcc = $$('.mapbar,.zoom,.attr', wrapEl).map(function(el){ var b = el.getBoundingClientRect(); return [b.left - rect.left - 4, b.top - rect.top - 4, b.right - rect.left + 4, b.bottom - rect.top + 4]; });
-  if (uiOcc[0]) TOP = uiOcc[0][3] + 6;
+  uiOcc = $$('.mapbar,.zoom', wrapEl).map(function(el){ var b = el.getBoundingClientRect(); return [b.left - rect.left - 4, b.top - rect.top - 4, b.right - rect.left + 4, b.bottom - rect.top + 4]; });
+  TOP = $('.mapbar').getBoundingClientRect().bottom-rect.top+6;
 }
 /* 县里的知名地点：点一定画，名字放得下才显示（右、左、上、下依次试），放不下的在悬停或选中时显示 */
 var placeEls = [], focusedPlace = -1, csEls = [];
@@ -1742,25 +2240,39 @@ function layoutPlaces(occ, pinsAt){
   if (!els.length) return mine;
   var pts = els.map(function(b){ return toScreen(b._p); });
   var near = els === spotEls;
-  /* 一半以上的点紧贴着别的点：先缩成小圆点，放大以后再换回图标 */
+
+  if(near){
+    els.forEach(function(b,i){
+      b.hidden=!allSpots && i>=6 && b._sp!==focusedSpot;
+
+    });
+    els=els.filter(function(b){return !b.hidden;});pts=els.map(function(b){return toScreen(b._p);});
+  }
+  /* 收起时放在各自的真实位置，不互相推开，也不占别的标签的位置 */
+  if (!nearOn){ els.forEach(function(b, i){ put(b, b._p, pts[i][0], pts[i][1]); if (b._hit) put(b._hit, b._p, pts[i][0], pts[i][1]); }); return mine; }
   var tight = near ? 0 : pts.filter(function(p, i){ return pts.some(function(q, j){ return j !== i && Math.abs(p[0] - q[0]) < 13 && Math.abs(p[1] - q[1]) < 13; }); }).length, tiny = els.length > 12 && tight > els.length * .5;
   overlay.classList.toggle('tiny', tiny);
   var on = els.map(function(b){ return b._pl != null ? b._pl === focusedPlace : b._sp != null ? b._sp === focusedSpot : !!(cs && b._i === cs.focused); }), me = on.indexOf(true);
-  declutter(me < 0 ? pts : pts.filter(function(p, i){ return i !== me; }), near ? 44 : tiny ? 11 : 20, me < 0 ? pinsAt : pinsAt.concat([pts[me]]), near ? 50 : tiny ? 32 : 38);
+  declutter(me < 0 ? pts : pts.filter(function(p, i){ return i !== me; }), near ? 62 : tiny ? 11 : 20, me < 0 ? pinsAt : pinsAt.concat([pts[me]]), near ? 70 : tiny ? 32 : 38);
+  if(near&&isMobile()){
+    pts.forEach(function(pt){
+      if(pt[0]>W-76&&pt[0]<W+15&&pt[1]>viewH()-177&&pt[1]<viewH())pt[0]=W-88;
+    });
+  }
   els.forEach(function(b, i){ put(b, b._p, pts[i][0], pts[i][1]); if (b._hit) put(b._hit, b._p, pts[i][0], pts[i][1]); });
   pts.forEach(function(p){ var q = near ? 21 : tiny ? 5 : 10, d = [p[0] - q, p[1] - q, p[0] + q, p[1] + q]; occ.push(d); mine.push(d); });
   var order = els.map(function(b, i){ return i; });
   order.sort(function(a, b){ return on[b] - on[a]; });
   order.forEach(function(i){
     var b = els[i], x = pts[i][0], y = pts[i][1], w = b._w, pick = 'lp-x';
-    var r = b._r || (tiny ? 8 : 12), cands = [['lp-r', [x + r - 1, y - 11, x + r + 1 + w, y + 12]], ['lp-l', [x - r - 1 - w, y - 11, x - r + 1, y + 12]], ['lp-t', [x - w / 2, y - 19 - r, x + w / 2, y + 4 - r]], ['lp-b', [x - w / 2, y - 4 + r, x + w / 2, y + 19 + r]]];
+    var r = near ? 28 : b._r || (tiny ? 8 : 12), cands = [['lp-r', [x + r - 1, y - 11, x + r + 1 + w, y + 12]], ['lp-l', [x - r - 1 - w, y - 11, x - r + 1, y + 12]], ['lp-t', [x - w / 2, y - 19 - r, x + w / 2, y + 4 - r]], ['lp-b', [x - w / 2, y - 4 + r, x + w / 2, y + 19 + r]]];
     for (var c = 0; c < cands.length; c++){
       var bx = cands[c][1];
       /* 点在画面里时，名字也要整个在画面里 */
       if (!hitAny(bx, occ) && !(x > 0 && x < W && (bx[0] < 2 || bx[2] > W - 2))){ pick = cands[c][0]; occ.push(bx); mine.push(bx); break; }
     }
     /* 被选中的那个放不下时仍然显示名字，放在右边 */
-    if (pick === 'lp-x' && on[i]){ pick = 'lp-r'; occ.push(cands[0][1]); mine.push(cands[0][1]); }
+    if (!near && pick === 'lp-x' && on[i]){ pick = 'lp-r'; occ.push(cands[0][1]); mine.push(cands[0][1]); }
     var cls = b._base + ' ' + pick + (on[i] ? ' on' : '');
     if (b.className !== cls) b.className = cls;
   });
@@ -1781,17 +2293,17 @@ var PL_NUDGE = [[0, 0], [0, 20], [0, -20], [36, 0], [-36, 0], [0, 38], [0, -38],
 function layoutPrefLabels(occ, schoolPass){
   var mine = [];
   plabelEls.forEach(function(e){
-    if (!!prefSchools[e._id] !== schoolPass) return;
+    if (!!prefSchools[e._id] !== schoolPass) return; if(view.k/kFit<2){if(e.style.opacity!=='0')e.style.opacity='0';stick(e);return;}
     var s = toScreen(e._p), hw = e._w / 2 + 3, pos = null;
     var tries = schoolPass ? PL_NUDGE : PL_NUDGE.slice(0, 1);
     for (var t = 0; t < tries.length && !pos; t++){
       var x = s[0] + tries[t][0], y = s[1] + tries[t][1], bx = [x - hw, y - 9, x + hw, y + 9];
-      if (x > -W * .3 && x < W * 1.3 && y > -H * .3 && y < H * 1.3 && !hitAny(bx, occ)) pos = [x, y, bx];
+      if (bx[0] >= 3 && bx[2] <= W-3 && y > 10 && y < viewH()-10 && !hitAny(bx, occ)) pos = [x, y, bx];
     }
     if (pos){ occ.push(pos[2]); mine.push(pos[2]); } else pos = [s[0], s[1]];
     var op = pos[2] ? '1' : '0';
     if (e.style.opacity !== op) e.style.opacity = op;
-    if (pos[2]) put(e, e._p, pos[0] - e._w / 2, pos[1] - 6.5);
+    if (pos[2]) put(e, e._p, pos[0] - e._w / 2, pos[1] - 6.5); else stick(e);
     var sel = e._id === selPref;
     if (e.classList.contains('sel') !== sel) e.classList.toggle('sel', sel);
   });
@@ -1802,8 +2314,17 @@ function fitSchools(ids){
 }
 function hot(id, on){ var it = $('.item[data-id="' + id + '"]'); if (it) it.classList.toggle('hot', on); }
 /* 反过来：鼠标移到列表的一行，地图上那所学校（或装着它的泡）放大一点 */
-function hotPin(id, on){ Object.keys(pinEls).forEach(function(k){ if (pinEls[k]._ids.indexOf(id) >= 0) pinEls[k].classList.toggle('hov', on); }); }
+function hotPin(id, on){ preview(id,on); Object.keys(pinEls).forEach(function(k){ if (pinEls[k]._ids.indexOf(id) >= 0) pinEls[k].classList.toggle('hov', on); }); }
 /* 换了筛选：地图飞到剩下的学校 */
+function preview(id,on){
+  var box=$('#preview'),s=BY[id],p=toScreen(proj(s.lon,s.lat));
+  box.hidden=true;
+  if(!on||!canHover||selected||isMobile()||p[0]<0||p[0]>W)return;
+  box.innerHTML=thumbHTML(s)+'<strong lang="ja">'+esc(s.jp)+'</strong><div>'+esc(s.gateLabel)+' · '+esc(mlabel(s))+'</div>';
+  box.style.left=Math.max(8,Math.min(W-208,p[0]-200))+'px';
+  box.style.top=(p[1]>240?p[1]-220:p[1]+45)+'px';box.hidden=false;
+}
+
 function fitFilter(){
   if (selected || selPref) return;
   var ps = visibleSchools().map(function(s){ return proj(s.lon, s.lat); });
@@ -1824,11 +2345,16 @@ function renderList(){
   var list = visibleSchools();
   var seen = {}; list.forEach(function(s){ seen[s.tier] = (seen[s.tier] || 0) + 1; });
   var tiers = Object.keys(seen);
+  var price=fGate==='free';
+  if(price){
+    function minCost(s){var c=costOf(s.id);return c&&!c.proof?c.lo:Infinity;}
+    list.sort(function(a,b){return minCost(a)-minCost(b);});tiers=list.length?['all']:[];
+  }
   $('#list').innerHTML = tiers.map(function(t){
-    return '<h3 class="lg" style="--c:' + TCOL[t] + '">' + esc(TIER[t]) + '<span>' + seen[t] + ' 所</span></h3>' + list.filter(function(s){ return s.tier === t; }).map(function(s){
+    return '<h3 class="lg" style="--c:' + TCOL[t] + '">' + (price?'月费下限由低到高 · 未知及证明金额列末':esc(TIER[t])) + '<span>' + (price?list.length:seen[t]) + ' 所</span></h3>' + list.filter(function(s){ return price||s.tier === t; }).map(function(s){
       var m = mlabel(s).match(/^每月 (?:约 )?(.+)$/);
       return '<div class="item" data-id="' + s.id + '"><button class="item-main" data-id="' + s.id + '"><span class="thumb">' + thumbHTML(s) + '</span>' +
-        '<span class="item-t"><span class="jp">' + esc(s.jp) + '</span><span class="item-s">' + esc(s.zh) + ' · ' + esc(s.place) + '</span>' +
+        '<span class="item-t"><span lang="ja" class="jp">' + esc(s.jp) + '</span><span class="item-s">' + esc(s.place) + '</span>' +
         '<span class="item-b"><span class="pill ' + (s.gate === 'n2' ? 'p-warn' : 'p-ok') + '">' + esc(s.gateLabel) + '</span><span class="item-m">' + (m ? '每月 <b>' + esc(m[1]) + '</b>' : esc(mlabel(s))) + '</span></span></span></button>' +
         '<button class="cmp-tg" data-cmp="' + s.id + '" data-short aria-pressed="false" title="加入对比" aria-label="' + esc(s.zh) + '加入对比"><span class="i-off">' + ico('add') + '</span><span class="i-on">' + ico('ok') + '</span></button></div>';
     }).join('');
@@ -1843,9 +2369,10 @@ function renderList(){
   tintPrefs(); updateOverlay();
 }
 function findPin(id){ return pinEls[id] || null; }
-var backToPref = null;
+var backToPref = null; var book={top:0,snap:'peek'};
 function selectSchool(id, fly, fromPref){
-  var s = BY[id]; if (!s) return;
+  var s = BY[id]; if (!s) return; $('#preview').hidden=true;
+  if(!selected&&!selPref) book={top:$('#side').scrollTop,snap:snap};
   /* 从县卡的「姐妹校」进来的，「返回」回到那张县卡 */
   backToPref = fromPref && PBY[fromPref] ? fromPref : null;
   if (selPref) clearPref();
@@ -1859,10 +2386,10 @@ function selectSchool(id, fly, fromPref){
   var html = '<div class="card' + (reduced ? '' : ' card-in') + '">' +
     '<button class="back" id="back">' + (backToPref ? '返回' + esc(PBY[backToPref].zh) : '返回列表') + '</button>' +
     heroHTML(s) +
-    '<div class="c-title"><div class="jp">' + esc(s.jp) + '</div><div class="muted">' + esc(s.zh) + ' · ' + esc(s.place) + '</div></div>' +
+    '<div class="c-title"><div lang="ja" class="jp">' + esc(s.jp) + '</div><div class="muted">' + esc(s.place) + '</div></div>' +
     '<div class="facts">' + [['语言门槛', s.gateLabel, s.gate === 'n2' ? ' f-n2' : ' f-free'], ['每月花费', s.monthly, ''], ['名额', s.quota, ''], ['地区', TIER[s.tier], '']].map(function(f){ return '<div class="fact' + f[2] + '"><span>' + f[0] + '</span><b>' + esc(f[1]) + '</b></div>'; }).join('') + '</div>' +
-    '<div class="acts"><a class="ab primary" href="' + gmap(mapQ) + '" target="_blank" rel="noopener" aria-label="在 Google 地图看实景">' + ico('map') + '<span>地图实景</span></a>' +
-      (safeUrl(s.campus) ? '<a class="ab" href="' + esc(s.campus) + '" target="_blank" rel="noopener">' + ico('web') + '<span>官网校区页</span></a>' : '') +
+    '<div class="acts"><a class="ab" href="' + gmap(mapQ) + '" target="_blank" rel="noopener" aria-label="在 Google 地图看实景">' + ico('map') + '<span>地图实景</span></a>' +
+      (safeUrl(s.campus) ? '<a class="ab" href="' + esc(s.campus) + '" target="_blank" rel="noopener">' + ico('web') + '<span>官网</span></a>' : '') +
       '<button class="ab" id="copyAddr">' + ico('copy') + '<span class="tx" aria-live="polite">复制地址</span></button>' +
       '<button class="ab" data-cmp="' + id + '" aria-pressed="false" aria-label="' + esc(s.zh) + '加入对比"><span class="i-off">' + ico('cmp') + '</span><span class="i-on">' + ico('ok') + '</span><span class="tx">加入对比</span></button></div>' +
     guard('jumps', function(){ return jumpsHTML(id); }) +
@@ -1882,8 +2409,10 @@ function selectSchool(id, fly, fromPref){
     (s.sources.length ? '<section class="csec" id="sec-src"><div class="sub">来源</div>' + srcGrid(s.sources) + '</section>' : '') +
   '</div>';
   var cv = $('#cardView'); cv.innerHTML = html; cv.hidden = false; $('#listView').hidden = true;
-  setCardOpen(true); $('#side').scrollTop = 0;
+  setCardOpen(true); $('#side').classList.add('school-open'); $('.return-btn').textContent=$('#back').textContent;
   syncCmp();
+  var strip=$('.hero-img .strip',cv);
+  if(strip && $('.jumps',cv)) $('.jumps',cv).after(strip); 
   $('#back').addEventListener('click', closeCard);
   $('#copyAddr').addEventListener('click', function(){ copyText(this, s.addr + (s.addr2 ? '\n' + (s.addr2k ? s.addr2k + ' · ' : '') + s.addr2 : ''), '复制地址'); });
   /* 学校卡 → 所在县的县卡；县卡的「姐妹校」里点同一所学校就回来 */
@@ -1893,16 +2422,16 @@ function selectSchool(id, fly, fromPref){
   $$('.spot-go[data-spot]', cv).forEach(function(b){ b.addEventListener('click', function(){ focusSpot(+b.getAttribute('data-spot')); }); });
   guard('courses-bind', function(){ bindCourses(cv); }, function(){ var c = $('#courses', cv); if (c) c.innerHTML = '<div class="sub">软体与 AI 课程</div>' + FAIL; });
   $$('.jump', cv).forEach(function(b){ b.addEventListener('click', function(){ var t = document.getElementById(b.getAttribute('data-jump')); if (t) sideScrollTop(t); }); });
-  var sa = $('#spotsAll'); if (sa) sa.addEventListener('click', function(){ focusedSpot = -1; $$('.spot-row', cv).forEach(function(r){ r.classList.remove('on'); }); showMap(); updateOverlay(); fitSchoolView(id); });
+  var sa = $('#spotsAll'); if (sa) sa.addEventListener('click', function(){ allSpots=true; focusedSpot = -1; $$('.spot-row', cv).forEach(function(r){ r.classList.remove('on'); }); showMap(); updateOverlay(); fitSchoolView(id); });
   linkHover(cv);
   buildSpots();
   if (fly) fitSchoolView(id);
   else updateOverlay();
   setHash('#' + id, true);
-  focusBack();
+  focusBack(); $('#side').scrollTop = 0;
 }
 /* 卡片打开后焦点放到「返回」上，不因此卷动 */
-function focusBack(){ var b = $('#back'); if (b) try { b.focus({ preventScroll:true }); } catch(e){ b.focus(); } }
+function focusBack(){ var b = isMobile()?$('.return-btn'):$('#back'); if (b) try { b.focus({ preventScroll:true }); } catch(e){ b.focus(); } }
 var spotEls = [];
 var focusedSpot = -1;
 /* ---------- 看图就懂：生活样貌、详细资料 ----------
@@ -2045,8 +2574,7 @@ function langHTML(v){
   if (top) h = '<div class="lad" aria-hidden="true">' + [5, 4, 3, 2, 1].map(function(n){
     var isA = a[0] === n, isB = !!b && b[0] === n;
     return '<div style="--h:' + (6 - n) + '"' + (isA || isB ? ' class="on' + (isA ? '' : ' ob') + '"' : '') + '>' + (isA ? '<em class="a">义守</em>' : '') + (isB ? '<em class="b">对方</em>' : '') + '<span>N' + n + '</span></div>'; }).join('') + '</div>';
-  function row(who, cls, x){ return '<div class="rq"><em class="' + cls + '">' + who + '</em><div>' + (x ? tagsHTML((x[0] && String(x[1][0]).indexOf('N' + x[0]) < 0 ? ['日检 N' + x[0]] : []).concat(x[1])) + (x[2] ? '<p class="fine">' + esc(x[2]) + '</p>' : '') : '<span class="muted">没查到</span>') + '</div></div>'; }
-  return vz('book', '语言和成绩门槛', h + row('义守', 'a', a) + row('对方', 'b', b));
+  return vz('book', '语言和成绩门槛', h + rqHTML('义守', 'a', a) + rqHTML('对方', 'b', b));
 }
 function termHTML(v){
   if (!v.terms) return '';
@@ -2160,7 +2688,7 @@ function flyCard(p, from){
     var ax = W / 2 - (isMobile() ? 40 : 110), ay = Math.max(mc.below ? my - TOP - 74 : viewH() - foot() - my - 12, mc.below ? 44 : 84), far = Math.hypot(from[0] - p[0], from[1] - p[1]);
     k = Math.min(ax / Math.max(Math.abs(from[0] - p[0]), .01), ay / Math.max(Math.abs(from[1] - p[1]), .01), Math.max(kFit * 110, 100 / Math.max(far, .001)));
   } else k = Math.max(view.k, kFit * 16);
-  k = clampK(k); flyTo(p[0], p[1] - (my - midY()) / k, k, 800);
+  k = clampK(k); focusFit = { key:focusKey(), k:k }; flyTo(p[0], p[1] - (my - midY()) / k, k, 800);
 }
 function clearFocus(){
   focusedSpot = focusedPlace = -1; if (cs) cs.focused = -1;
@@ -2172,10 +2700,9 @@ function cardStep(n){
 }
 function bindVis(){
   document.addEventListener('click', function(e){
-    var t = e.target.closest('[data-mc],[data-full],[data-ph],.cr-b'), cr = $('.cr'), k;
-    if (cr && !cr.hidden && !e.target.closest('.cr,.cr-b')){ cr.hidden = true; $('.cr-b').setAttribute('aria-expanded', 'false'); }
+    var t = e.target.closest('[data-mc],[data-full],[data-ph]'), k;
+
     if (!t) return;
-    if (t.classList.contains('cr-b')){ cr.hidden = !cr.hidden; t.setAttribute('aria-expanded', String(!cr.hidden)); return; }
     if ((k = t.getAttribute('data-full'))){ var d = document.getElementById(k); d.hidden = !d.hidden; t.setAttribute('aria-expanded', String(!d.hidden)); t.textContent = d.hidden ? '文字说明' : '收起文字'; if (!d.hidden) d.scrollIntoView({ block:'nearest', behavior: reduced ? 'auto' : 'smooth' }); return; }
     if ((k = t.getAttribute('data-ph'))){ k = k.split('|'); openLB(k[0], k[1], +t.getAttribute('data-i')); return; }
     k = t.getAttribute('data-mc'); if (!mc) return;
@@ -2199,7 +2726,8 @@ function linkHover(root){
   $('.card', root).addEventListener('mouseleave', function(){ set(null); });
 }
 function hotRow(b, on){ var q = b._sp != null ? '.spot-row[data-spot="' + b._sp + '"]' : b._pl != null ? '.spot-row[data-place="' + b._pl + '"]' : '.cs-row[data-cs="' + b._i + '"]', r = $(q); if (r) r.classList.toggle('hot', on); }
-function buildSpots(){
+var allSpots=false;
+function buildSpots(){ allSpots=false;
   dropCard(); spotEls.forEach(function(e){ e.remove(); }); spotEls = []; focusedSpot = -1;
   if (!selected || !EXTRA[selected]) return;
   nearOrder(selected).forEach(function(x){
@@ -2222,24 +2750,37 @@ function focusSpot(i){
 }
 /* 手机上面板全展开时点了地点：收到一半，露出地图 */
 function showMap(){ if (isMobile() && snap === 'full') setSnap('half'); }
-function fitPts(ps, dur, kMin, kMax){
+function fitPts(ps, dur, kMin, kMax){ var f = ptsFit(ps, kMin, kMax); flyTo(f[0], f[1], f[2], dur); }
+function ptsFit(ps, kMin, kMax){
   var xs = ps.map(function(p){ return p[0]; }), ys = ps.map(function(p){ return p[1]; });
   var minx = Math.min.apply(null, xs), maxx = Math.max.apply(null, xs), miny = Math.min.apply(null, ys), maxy = Math.max.apply(null, ys);
   var mob = isMobile(), k = Math.min((W - (mob ? 130 : 220)) / Math.max(maxx - minx, 1.6), (Math.max(viewH() - TOP - foot(), 160) - (mob ? 84 : 150)) / Math.max(maxy - miny, 1.6));
   if (kMin && ps.length === 1) k = Math.max(k, kMin);
   if (kMax) k = Math.min(k, kMax);
-  k = clampK(k); flyTo((minx + maxx) / 2, (miny + maxy) / 2 - 20 / k, k, dur);
+  k = clampK(k); return [(minx + maxx) / 2, (miny + maxy) / 2 - 20 / k, k];
 }
-function fitSchoolView(id){
-  var s = BY[id]; if (!s) return;
-  var pts = [proj(s.lon, s.lat)].concat((EXTRA[id] ? EXTRA[id].spots : []).map(function(p){ return proj(p[3], p[2]); }));
-  fitPts(pts, 900, kFit * 6);
+function fitSchoolView(id){ if (!BY[id]) return; var f = schoolFit(id); flyTo(f[0], f[1], f[2], 800); }
+function schoolFit(id){
+  var s = BY[id];
+  var pts = [proj(s.lon, s.lat)].concat((EXTRA[id] ? (allSpots?EXTRA[id].spots:nearOrder(id).slice(0,6).map(function(x){return x.p;})) : []).map(function(p){ return proj(p[3], p[2]); }));
+  return ptsFit(pts, kFit * 6);
 }
 function closeCard(){
   if (backToPref && PBY[backToPref]){ var bp = backToPref; backToPref = null; selectPref(bp, true); return; }
   clearCS();
-  selected = null; buildSpots(); $('#cardView').hidden = true; $('#cardView').innerHTML = ''; $('#listView').hidden = false;
+  var previous = selected; selected = null; buildSpots(); $('#cardView').hidden = true; $('#cardView').innerHTML = ''; $('#listView').hidden = false;
   setCardOpen(false); updateOverlay();
+  var source = $('#list .item-main[data-id="'+previous+'"]');
+  $('#side').scrollTop=book.top; if(source)source.focus({preventScroll:true});
+  if(isMobile()&&!reduced&&snap!=='half'){
+    var target=book.top;
+    $('#side').addEventListener('transitionend',function restore(e){
+      if(e.target!==this||e.propertyName!=='height')return;
+      this.removeEventListener('transitionend',restore);
+      if(!selected&&!selPref&&document.activeElement===source)this.scrollTop=target;
+    });
+  }
+  flyHome(460);
   syncHash();
 }
 function copyText(btn, txt, label){
@@ -2270,12 +2811,15 @@ function setSeg(v){
   if (changed && !reduced){ show.classList.remove('pane-in'); void show.offsetWidth; show.classList.add('pane-in'); }
 }
 function renderPrefList(){
-  $('#prefList').innerHTML = REGIONS.map(function(r){
+  var top = PREFS.filter(function(p){ return (prefSchools[p.id] || []).length; });
+  $('#prefList').innerHTML = (top.length ? '<div class="pgroup" role="group" aria-label="有姐妹校的县市"><div class="pgroup-h">有姐妹校的县市</div>' + top.map(function(p){
+    var l = prefSchools[p.id].map(function(x){ return BY[x.id || x]; }).filter(Boolean);
+    return '<button class="pitem top" data-pref="' + p.id + '"><span class="sg3">' + l.slice(0, 1).map(thumbHTML).join('') + '</span><span><span class="pi-n">' + esc(p.zh) + '</span><span class="pi-s">' + esc(l.map(function(s){ return s.short; }).join('、')) + '</span></span></button>'; }).join('') + '</div>' : '') + REGIONS.map(function(r){
     var ps = PREFS.filter(function(p){ return p.region === r; });
     if (!ps.length) return '';
     return '<div class="pgroup" role="group" aria-label="' + esc(regionLabel(r)) + '"><div class="pgroup-h">' + esc(regionLabel(r)) + '</div>' + ps.map(function(p){
       var n = (prefSchools[p.id] || []).length;
-      return '<button class="pitem" data-pref="' + p.id + '"><span><span class="pi-n">' + esc(p.zh) + '</span><span class="jp">' + esc(p.jp) + '</span></span>' + (n ? '<span class="pill p-mute">姐妹校 ' + n + ' 所</span>' : '') + '</button>';
+      return '<button class="pitem" data-pref="' + p.id + '"><span><span class="pi-n">' + esc(p.zh) + '</span>' + (p.jp !== p.zh ? '<span class="jp">' + esc(p.jp) + '</span>' : '') + '</span>' + (n ? '<span class="pill p-mute">姐妹校 ' + n + ' 所</span>' : '') + '</button>';
     }).join('') + '</div>';
   }).join('');
   $$('#prefList .pitem').forEach(function(b){
@@ -2304,7 +2848,11 @@ function showHover(id){
 }
 function hideHover(){ if (hoverId){ hoverId = null; hovCv.classList.remove('on'); } }
 var drawnSel = null;
-function syncPrefHL(){ if (drawnSel !== selPref){ drawnSel = selPref; mapDirty(); } }
+function syncPrefHL(){
+  if (drawnSel === selPref) return;
+  var boxes = []; [drawnSel, selPref].forEach(function(id){ if (id && prefGeo[id]) prefGeo[id].rings.forEach(function(r){ boxes.push(r.b); }); });
+  drawnSel = selPref; mapDirty(boxes);
+}
 function govLabel(p){ var c = p.jp.slice(-1); return c === '都' ? '都厅' : c === '道' ? '道厅' : c === '府' ? '府厅' : '县厅'; }
 function buildPlaces(){
   dropCard(); placeEls.forEach(dropMarker); placeEls = [];
@@ -2338,7 +2886,7 @@ function selectPref(id, fly, fromSchool){
   var schools = prefSchools[id] || [];
   var html = '<div class="card' + (reduced ? '' : ' card-in') + '">' +
     '<button class="back" id="back">返回县市列表</button>' +
-    '<div class="c-title"><div class="jp">' + esc(p.jp) + '</div><div class="muted">' + esc(p.zh) + '</div></div>' +
+    '<div class="c-title"><div lang="ja" class="jp">' + esc(p.jp) + '</div><div class="muted">' + esc(p.zh) + '</div></div>' +
     '<dl class="info"><div><dt>地方</dt><dd>' + esc(regionLabel(p.region)) + '</dd></div><div><dt>' + govLabel(p) + '</dt><dd>' + esc(p.capital) + '</dd></div></dl>' +
     '<p>' + esc(p.note) + '</p>' +
     (schools.length ? '<div class="sub">姐妹校</div><div class="sch-l">' + schools.map(function(sid){ return '<button class="sch" data-open="' + sid + '">' + thumbHTML(BY[sid]) + '<span>' + esc(BY[sid].zh) + '</span></button>'; }).join('') + '</div>' : '') +
@@ -2348,7 +2896,7 @@ function selectPref(id, fly, fromSchool){
     guard('cs', function(){ return csSectionHTML(id); }, function(){ return '<section class="csec" id="sec-cs"><div class="sub">县内坐车能到的地方</div>' + FAIL + '</section>'; }) +
   '</div>';
   var cv = $('#cardView'); cv.innerHTML = html; cv.hidden = false; $('#listView').hidden = true;
-  setCardOpen(true); $('#side').scrollTop = 0;
+  setCardOpen(true); $('.return-btn').textContent=$('#back').textContent; $('#side').scrollTop = 0;
   $('#back').addEventListener('click', closePref);
   $$('.spot-go[data-place]', cv).forEach(function(b){ b.addEventListener('click', function(){ focusPlace(+b.getAttribute('data-place')); }); });
   guard('cs-init', function(){ initCS(id, fromSchool); }, function(){ clearCS(); var c = $('#sec-cs', cv); if (c) c.innerHTML = '<div class="sub">县内坐车能到的地方</div>' + FAIL; });
@@ -2359,7 +2907,8 @@ function selectPref(id, fly, fromSchool){
   focusBack();
 }
 /* 飞到刚好装下这个县：最大一块多边形的外框加上这个县的知名地点（离岛不算，否则东京、冲绳会缩成一个点） */
-function fitPref(id){
+function fitPref(id){ var f = prefFit(id); if (f) flyTo(f[0], f[1], f[2], 800); }
+function prefFit(id){
   var a = GEO4.at[id], pts = PBY[id].places.map(function(pl){ return proj(pl.lon, pl.lat); });
   if (a) pts.push([a[3], a[4]], [a[5], a[6]]);
   if (!pts.length) return;
@@ -2367,7 +2916,7 @@ function fitPref(id){
   var minx = Math.min.apply(null, xs), maxx = Math.max.apply(null, xs), miny = Math.min.apply(null, ys), maxy = Math.max.apply(null, ys);
   var mob = isMobile();
   var k = Math.min((W - (mob ? 56 : 160)) / Math.max(maxx - minx, 6), (Math.max(viewH() - TOP - foot(), 160) - (mob ? 24 : 50)) / Math.max(maxy - miny, 6));
-  flyTo((minx + maxx) / 2, (miny + maxy) / 2, k, 800);
+  return [(minx + maxx) / 2, (miny + maxy) / 2, clampK(k)];
 }
 function focusPlace(i){
   var p = PBY[selPref]; if (!p || !p.places[i]) return;
@@ -2386,7 +2935,7 @@ function closePref(){
   $('#cardView').hidden = true; $('#cardView').innerHTML = ''; $('#listView').hidden = false;
   setCardOpen(false); updateOverlay();
   setSeg('pref'); syncHash();
-  var it = id && $('.pitem[data-pref="' + id + '"]'); if (it) sideScrollTo(it, false);
+  var it = id && $('.pitem[data-pref="' + id + '"]'); if (it){ sideScrollTo(it, false); if (isMobile()) it.focus({ preventScroll:true }); }
 }
 /* 只卷侧栏，不卷整页（整页有 body 的外边距，scrollIntoView 会把它也卷上去） */
 function sideScrollTo(el, smooth, again){
@@ -2428,7 +2977,7 @@ function jumpsHTML(id){
   var L = LIFE && LIFE.schools && LIFE.schools[id], hc = DEGREE && DEGREE.hostCourses && DEGREE.hostCourses[id];
   var j = [];
   if (hc) j.push(['courses', '课程']);
-  if (L) j.push(['sec-social', '交朋友'], ['sec-tickets', '一日券']);
+
   if (EXTRA[id]) j.push(['sec-life', '生活'], ['sec-spots', '景点']);
   j.push(['sec-rows', '资料']);
   if (j.length < 2) return '';
@@ -2449,7 +2998,13 @@ function socialHTML(id){
 }
 /* 只卷侧栏，把一节的开头卷到侧栏顶部 */
 function sideScrollTop(el){
-  var side = $('#side'), top = side.scrollTop + el.getBoundingClientRect().top - side.getBoundingClientRect().top - (isMobile() ? 80 : 60);
+  var card=el.closest('.card');
+  if(card){
+    card.classList.add('jumping');
+    clearTimeout(card._jumpTimer);
+    card._jumpTimer=setTimeout(function(){card.classList.remove('jumping');},1200);
+  }
+  var side = $('#side'), top = side.scrollTop + el.getBoundingClientRect().top - side.getBoundingClientRect().top - (isMobile() ? 98 : 106);
   if (!reduced && side.scrollTo) side.scrollTo({ top: top, behavior: 'smooth' }); else side.scrollTop = top;
 }
 
@@ -2705,26 +3260,177 @@ function syncCmp(){
   $$('[data-cmp]').forEach(function(b){ var on = cmpSet.indexOf(b.getAttribute('data-cmp')) >= 0; b.setAttribute('aria-pressed', String(on)); if (b.hasAttribute('data-short')) b.title = on ? '从对比拿掉' : '加入对比'; else setTx(b, on ? '已加对比' : '加入对比'); b.disabled = !on && full; });
   $$('[data-cmp-pick]').forEach(function(b){ var on = cmpSet.indexOf(b.getAttribute('data-cmp-pick')) >= 0; b.setAttribute('aria-pressed', String(on)); b.disabled = !on && full; });
   var bar = $('#cmpBar'), had = !bar.hidden, focusIn = bar.contains(document.activeElement);
-  bar.hidden = !n;
+  bar.hidden = !n; var tray=$('#trayLink'); tray.hidden=!n; tray.textContent='对比 '+n+' 所';
   if (n && !had && !reduced){ bar.classList.remove('bar-in'); void bar.offsetWidth; bar.classList.add('bar-in'); }
   $('#cmpList').innerHTML = cmpSet.map(function(id){ return '<button class="cmp-x" data-cmp-x="' + id + '" aria-label="从对比拿掉' + esc(BY[id].zh) + '">' + esc(BY[id].short) + '<span aria-hidden="true">×</span></button>'; }).join('');
   roll($('#cmpN'), n);
   var go = $('#cmpGo'); go.disabled = n < 2; go.textContent = n < 2 ? '对比（至少 2 所）' : '对比 ' + n + ' 所';
   if (focusIn && n) go.focus({ preventScroll:true });
+  var gg = $('#glGo'); if (gg){ gg.hidden = n < 2; gg.textContent = '对比 ' + n + ' 所'; }
   if (curSheet === 'compare' && sheetOpen()){ renderCompareOut(); if (location.hash !== cmpHash()) history.replaceState(null, '', cmpHash()); }
 }
 function renderComparePick(){
-  $('#cmpPick').innerHTML = SCHOOLS.map(function(s){ return '<button class="chip" data-cmp-pick="' + s.id + '" aria-pressed="false">' + esc(s.short) + '</button>'; }).join('');
+  $('#cmpPick').innerHTML = SCHOOLS.map(function(s){ return '<button class="chip" data-cmp-pick="' + s.id + '" aria-pressed="false" style="--c:' + TCOL[s.tier] + '"><i class="td"></i>' + esc(s.short) + '</button>'; }).join('');
 }
+
+/* ---------- 八个页面共用：左边的页面切换和目录 ---------- */
+var RAIL = [['overview', 'grid', '总览'], ['compare', 'cmp', '学校对比'], ['cost', 'yen', '花费对照'], null, ['plan', 'file', '申请条件'], ['check', 'chk', '资格检查'], ['timeline', 'cal', '我的时间表'], null, ['degree', 'book', '双学位'], ['life', 'local', '生活']];
+var tocHs = [], tocPick = -1;
+function renderRail(){
+  $('#rail').innerHTML = [RAIL[0],RAIL[2],RAIL[1],null,RAIL[5],RAIL[4],RAIL[6],RAIL[8],null,RAIL[9]].map(function(r){ return r ? '<button class="rl" data-go="' + r[0] + '">' + ico(r[1]) + '<span>' + r[2] + '</span></button>' : '<hr>'; }).join('');
+  $('#rail').addEventListener('click', function(e){
+    var b = e.target.closest('[data-go]'); if (b) openSheet(b.getAttribute('data-go'));
+  });
+  document.addEventListener('click', function(e){
+    var t = e.target.closest('[data-toc]'); if (!t) return;
+    var h = tocHs[+t.getAttribute('data-toc')]; tocPick = h ? +t.getAttribute('data-toc') : -1; spyToc(); if (h) h.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block:'start' });
+  });
+  var sb = $('#sheetBody'), q = 0;
+  /* 点了目录就标那一节，直到自己动手滚动 */
+  ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(function(e){ sb.addEventListener(e, function(){ tocPick = -1; }, { passive:true }); });
+  sb.addEventListener('scroll', function(){ if (!q) q = requestAnimationFrame(function(){ q = 0; spyToc(); }); }, { passive:true });
+}
+/* 目录取自这一页各节的标题，少于 3 节的不列 */
+function syncRail(name){ $('#sheetBack').dataset.page=name;
+  var old = $('#rail .toc'); if (old) old.remove();
+  $$('#rail .rl').forEach(function(b){ var on = b.getAttribute('data-go') === name; if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    if (on && isMobile()){ var r = $('#rail'); r.scrollLeft = b.offsetLeft - (r.clientWidth - b.offsetWidth) / 2; } });
+  tocHs = $$('#sh-' + name + ' .sec > h3, #sh-' + name + ' .sec > .sec-head > h3').filter(function(h){ return h.textContent && h.getClientRects().length; });
+  var html = tocHs.length < 3 ? '' : tocHs.map(function(h, i){ return '<button data-toc="' + i + '">' + esc(h.textContent.split('：')[0]) + '</button>'; }).join('');
+  $('#tocM').innerHTML = html; tocPick = -1;
+  if (html){ var t = document.createElement('div'); t.className = 'toc'; t.innerHTML = html; $('#rail .rl[aria-current]').insertAdjacentElement('afterend', t); }
+  spyToc();
+}
+function spyToc(){
+  var bs = $$('#rail .toc button'); if (!bs.length) return;
+  var sb = $('#sheetBody'), top = sb.getBoundingClientRect().top + 90, on = 0;
+  tocHs.forEach(function(h, i){ if (h.getBoundingClientRect().top <= top) on = i; });
+  if (sb.scrollTop + sb.clientHeight >= sb.scrollHeight - 4 && sb.scrollTop > 0) on = tocHs.length - 1;
+  if (tocPick >= 0) on = tocPick;
+  bs.forEach(function(b, i){ b.classList.toggle('on', i === on); });
+}
+/* 长段落照句号拆成一行一句，字不改；括号和引号里的句号不拆 */
+function sents(t){
+  var out = [], cur = '', d = 0;
+  String(t).split('').forEach(function(c){ cur += c; if ('（「『('.indexOf(c) >= 0) d++; else if ('）」』)'.indexOf(c) >= 0) d = Math.max(0, d - 1); if ((c === '。' || c === '；') && !d){ out.push(cur); cur = ''; } });
+  if (cur) out.push(cur);
+  return out;
+}
+function para(t){ var a = String(t).length > 84 ? sents(t) : []; return a.length > 1 ? '<ul class="bl-s">' + a.map(function(s){ return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>' : '<span>' + esc(t) + '</span>'; }
+function splitLong(sel){ $$(sel).forEach(function(e){ if (!e.children.length && e.textContent.length > 84) e.innerHTML = para(e.textContent); }); }
+
+/* ---------- 总览：十二所一眼看完 ---------- */
+function costOf(id){ return COST.filter(function(c){ return c.id === id; })[0]; }
+function costBar(c){ return '<div class="cb' + (c.proof ? ' pf' : '') + '"><u style="left:' + pct(c.lo).toFixed(1) + '%;width:' + (pct(c.hi) - pct(c.lo)).toFixed(1) + '%"></u></div>'; }
+function coldOf(id){ return Math.min.apply(null, CLIM[VIS[id].cl].l); }
+function degTxt(t){ return t.toFixed(1).replace('-', '−') + '°'; }
+function quotaOf(s){ return Math.max.apply(null, s.quota.match(/\d+/g).map(Number)); }
+var GL_SORT = [['tier', '按地区'], ['cost', '花费低到高'], ['free', '不用 N2 的在前'], ['quota', '名额多到少'], ['warm', '冬天暖到冷']], glBy = 'tier';
+function glOrder(){
+  var i = {}, T = Object.keys(TIER); SCHOOLS.forEach(function(s, n){ i[s.id] = n; });
+  function v(s){ var c = costOf(s.id); return glBy === 'tier' ? T.indexOf(s.tier) : glBy === 'cost' ? (c && !c.proof ? c.lo * 100 + c.hi : 1e6 + (c ? 0 : 1)) : glBy === 'free' ? (s.gate === 'n2' ? 1 : 0) : glBy === 'quota' ? -quotaOf(s) : -coldOf(s.id); }
+  return SCHOOLS.slice().sort(function(a, b){ return v(a) - v(b) || i[a.id] - i[b.id]; });
+}
+function renderGlance(){
+  $('#gl-sort').innerHTML = GL_SORT.map(function(x){ return '<button class="chip" data-v="' + x[0] + '" aria-pressed="' + (x[0] === glBy) + '">' + x[1] + '</button>'; }).join('');
+  $('#gl').innerHTML = '<div class="gl-h"><span></span><span>学校</span><span>语言门槛</span><span style="display:flex;justify-content:space-between"><span>每月花费 6 万</span><span>18 万日元</span></span><span>名额</span><span class="cold">最冷月</span><span></span></div>' +
+    glOrder().map(function(s){
+      var c = costOf(s.id), q = quotaOf(s);
+      return '<div class="gl-r" data-id="' + s.id + '" style="--c:' + TCOL[s.tier] + '"><span class="gl-p">' + thumbHTML(s) + '</span>' +
+        '<button class="gl-n" data-open="' + s.id + '"><b>' + esc(s.zh) + '</b><span><i class="td2"></i>' + esc(TIER[s.tier]) + '</span></button>' +
+        '<span class="gate"><span class="pill ' + (s.gate === 'n2' ? 'p-warn' : 'p-ok') + '">' + esc(s.gateLabel) + '</span></span>' +
+        '<div class="gl-c">' + (c ? '<div><b>' + esc(c.label.replace(/^证明 /, '')) + '</b>' + (c.proof ? '<span>签证要证明的金额</span>' : '') + '</div>' + costBar(c) : '<span style="margin:0">每月花费没查到</span>') + '</div>' +
+        '<span class="gl-x"><span>一年 </span><b>' + q + '</b><span> 名</span></span>' +
+        '<span class="gl-x cold">' + degTxt(coldOf(s.id)) + '</span>' +
+        '<button class="cmp-tg" data-cmp="' + s.id + '" data-short aria-pressed="false" aria-label="' + esc(s.zh) + '加入对比"><span class="i-off">' + ico('add') + '</span><span class="i-on">' + ico('ok') + '</span></button></div>';
+    }).join('');
+  $$('#gl-sort .chip').forEach(function(b){ b.addEventListener('click', function(){
+    glBy = b.getAttribute('data-v'); setChips('#gl-sort', glBy);
+    var g = $('#gl'), rows = $$('.gl-r', g), y = rows.map(function(r){ return r.offsetTop; });
+    glOrder().forEach(function(s){ g.appendChild($('.gl-r[data-id="' + s.id + '"]', g)); });
+    if (!reduced) rows.forEach(function(r, i){ var d = y[i] - r.offsetTop; if (d && r.animate) r.animate([{ transform:'translateY(' + d + 'px)' }, { transform:'none' }], { duration:320, easing:'cubic-bezier(.22,1,.36,1)' }); });
+  }); });
+  $('#glGo').addEventListener('click', function(){ openSheet('compare'); });
+}
+
+/* ---------- 花费对照：拉预算，看哪几所在预算里 ---------- */
+var budget = 12;
+function renderBudget(){
+  var g = { in:[], mid:[], out:[] };
+  COST.forEach(function(c){ if (!c.proof) g[c.hi <= budget ? 'in' : c.lo <= budget ? 'mid' : 'out'].push(c.id); });
+  $('#bgV').textContent = budget + ' 万';
+  $('#bgG').innerHTML = [['in', 'ok', '预算内'], ['mid', 'ask', '看住哪里、怎么花'], ['out', 'yen', '超过预算']].map(function(x){
+    return '<div class="' + x[0] + '"><span class="k">' + ico(x[1]) + x[2] + ' ' + g[x[0]].length + ' 所</span>' + pickHTML(g[x[0]]) + '</div>'; }).join('');
+  $$('#chart .c-row[data-id]').forEach(function(r){ r.classList.toggle('no', g.out.indexOf(r.getAttribute('data-id')) >= 0); });
+  $$('#chart .bl').forEach(function(b){ b.style.left = pct(budget) + '%'; });
+}
+/* 一排学校小圆照片，点了开学校卡 */
+function pickHTML(ids){ return ids.length ? '<div class="sg2">' + ids.map(function(id){ return '<button data-open="' + id + '">' + thumbHTML(BY[id]) + esc(BY[id].short) + '</button>'; }).join('') + '</div>' : '<span class="fine">没有</span>'; }
+
+/* ---------- 学校对比：先看图，再看文字 ---------- */
+var cmpFull = false;
+var CMP_SETS = [['不用 N2 的 4 所', ['toyo', 'obirin', 'tama', 'shibaura']], ['每月花费较低的 4 所', ['niigata', 'kpu', 'matsumoto', 'komazawa']], ['有整理软体、AI 课程的 3 所', ['toyo', 'matsumoto', 'kpu']]];
+function rqHTML(who, cls, x){ return '<div class="rq"><em class="' + cls + '">' + who + '</em><div>' + (x ? tagsHTML((x[0] && String(x[1][0]).indexOf('N' + x[0]) < 0 ? ['日检 N' + x[0]] : []).concat(x[1])) + (x[2] ? '<p class="fine">' + esc(x[2]) + '</p>' : '') : '<span class="muted">没查到</span>') + '</div></div>'; }
+function monHTML(terms){ var on = {}, m = ''; terms.forEach(function(t){ on[t[0]] = 1; }); for (var i = 1; i < 13; i++) m += '<span' + (on[i] ? ' class="on"' : '') + '>' + i + '</span>'; return '<div class="vmon" aria-hidden="true">' + m + '</div>'; }
+var CMP_VIS = [
+  ['每月花费', function(s, ss){
+    var c = costOf(s.id); if (!c) return naOr('');
+    /* 上限不高过其他几所的下限，才标最低 */
+    var low = !c.proof && ss.every(function(o){ var x = costOf(o.id); return o === s || (x && !x.proof && c.hi <= x.lo && c.hi < x.hi); });
+    return '<b>' + esc(c.label.replace(/^证明 /, '')) + '</b>' + costBar(c) + '<span class="read">' + (c.proof ? '签证要证明的金额，不是花费' : esc(SRC_KIND[c.src] || c.src)) + '</span>' + (low ? '<span class="low">这几所里最低</span>' : ''); }],
+  ['语言和成绩', function(s){ var v = VIS[s.id].lang; return rqHTML('义守', 'a', v[0]) + rqHTML('对方', 'b', v[1]); }],
+  ['名额', function(s){ return '<b>' + esc(s.quota) + '</b>'; }],
+  ['几月入学', function(s){ var t = VIS[s.id].terms; return t ? monHTML(t) + '<span>' + t.map(function(x){ return x[0] + ' 月'; }).join('、') + '</span>' : naOr(rowVal(s, '入学')); }],
+  ['住哪里', function(s){ return VIS[s.id].rooms.map(function(r){ return '<div class="cv-r"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b><i>' + esc(r[2]) + '</i></div>'; }).join(''); }],
+  ['最冷到最热', function(s){ var c = CLIM[VIS[s.id].cl], a = Math.min.apply(null, c.l), b = Math.max.apply(null, c.h), x = function(t){ return (t + 6) / 41 * 100; };
+    return '<div class="tc"><u style="left:' + x(a).toFixed(1) + '%;width:' + (x(b) - x(a)).toFixed(1) + '%"></u><span style="left:' + x(a).toFixed(1) + '%">' + degTxt(a) + '</span><span style="left:' + x(b).toFixed(1) + '%">' + degTxt(b) + '</span></div>'; }],
+  ['日语课', function(s){ var j = VIS[s.id].jp; return j ? tagsHTML(j.map(function(x){ return x.filter(Boolean).join(' · '); })) : naOr(rowVal(s, '日语课')); }]
+];
 function renderCompareOut(){
   var out = $('#cmpOut');
-  if (cmpSet.length < 2){ out.innerHTML = '<p class="muted">至少选 2 所</p>'; return; }
+  if (cmpSet.length < 2){
+    out.innerHTML = '<p class="muted">至少选 2 所，或从这几组开始</p><div class="ps">' + CMP_SETS.map(function(p, i){ return '<button class="act" data-set="' + i + '">' + p[0] + '</button>'; }).join('') + '</div>';
+    $$('[data-set]', out).forEach(function(b){ b.addEventListener('click', function(){ cmpSet = CMP_SETS[+b.getAttribute('data-set')][1].slice(); syncCmp(); }); });
+    return;
+  }
   var ss = cmpSet.map(function(id){ return BY[id]; });
+  function trs(list, wrap){ return list.map(function(r){ return '<tr><th scope="row" class="rh">' + esc(r[0]) + '</th>' + ss.map(function(s){
+    var h = guard('cmp ' + s.id + ' ' + r[0], function(){ return r[1](s, ss); }, function(){ return naOr(''); });
+    return '<td' + (wrap ? ' style="--c:' + TCOL[s.tier] + '"><div class="cv">' + h + '</div>' : '>' + h) + '</td>'; }).join('') + '</tr>'; }).join(''); }
   out.innerHTML = '<div class="cmp-wrap" role="region" aria-label="学校对比表" tabindex="0"><table class="cmpt" data-n="' + ss.length + '" style="--n:' + ss.length + '">' +
-    '<thead><tr><th scope="col" class="rh">项目</th>' + ss.map(function(s){ return '<th scope="col"><button class="cmp-h" data-open="' + s.id + '">' + esc(s.zh) + '</button><span class="jp">' + esc(s.jp) + '</span></th>'; }).join('') + '</tr></thead>' +
-    '<tbody>' + CMP_ROWS.map(function(r){ return '<tr><th scope="row" class="rh">' + esc(r[0]) + '</th>' + ss.map(function(s){ return '<td>' + guard('cmp ' + s.id + ' ' + r[0], function(){ return r[1](s); }, function(){ return naOr(''); }) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' +
-    '<p class="fine">义守的语言要求和名额出自 2026 年甄选规定的附件一，原文写「本表仅供参考」。每月花费的出处：官方是学校官网，官方分项是把学校官网列的各项加起来，学长实际是义守学生的交换报告，估算是住宿费加每月约 5～6 万日常开销。</p>' +
+    '<thead><tr><th scope="col" class="rh">项目</th>' + ss.map(function(s){ return '<th scope="col"><div class="ch" style="--c:' + TCOL[s.tier] + '"><span class="ch-p">' + thumbHTML(s) + '</span><button class="cmp-h" data-open="' + s.id + '">' + esc(s.zh) + '</button><span class="meta"><i class="td2"></i>' + esc(TIER[s.tier]) + '</span></div></th>'; }).join('') + '</tr></thead>' +
+    '<tbody>' + trs([CMP_VIS[1],CMP_VIS[0],CMP_VIS[2],['地区',function(s){return esc(TIER[s.tier]);}]].concat(CMP_VIS.slice(3)),true) + '</tbody><tbody class="full-t" id="cmpFull"' + (cmpFull ? '' : ' hidden') + '>' + trs(CMP_ROWS) + '</tbody></table></div>' +
+    '<button class="act cmp-more" id="cmpMore" aria-controls="cmpFull" aria-expanded="' + cmpFull + '">' + (cmpFull ? '收起文字说明' : '展开文字说明：地址、交通、授课语言、来源') + '</button>' +
+    '<p class="fine">义守的语言要求和名额出自 2026 年甄选规定的附件一，原文写「本表仅供参考」。每月花费的出处：官方是学校官网，官方分项是把学校官网列的各项加起来，学长实际是义守学生的交换报告，估算是住宿费加每月约 5～6 万日常开销。气温是离学校较近的气象厅观测站，左边是最冷月的平均最低，右边是最热月的平均最高。</p>' +
     '<div class="links">' + linkA(['应日系 · 2026 甄选规定', RULES_PDF]) + '</div>';
+  $('#cmpMore').addEventListener('click', function(){ cmpFull = !cmpFull; $('#cmpFull').hidden = !cmpFull; this.setAttribute('aria-expanded', String(cmpFull)); this.textContent = cmpFull ? '收起文字说明' : '展开文字说明：地址、交通、授课语言、来源'; });
+}
+
+/* ---------- 资格检查：现在的结果 ---------- */
+function renderCkNow(res, rows){
+  function n(k){ return res.filter(function(x){ return x.k === k; }).map(function(x){ return x.a.id; }); }
+  var ok = rows.filter(function(h){ return h.indexOf('p-ok') > 0; }).length, no = rows.filter(function(h){ return h.indexOf('p-bad') > 0; }).length, bar = '';
+  for (var i = 0; i < rows.length; i++) bar += '<i class="' + (i < ok ? 'ok' : i < ok + no ? 'no' : '') + '"></i>';
+  $('#ckNow').innerHTML = '<div class="now-m"><span><b>全部学校都要的条件</b><span>符合 ' + ok + ' 条' + (no ? '，不符合 ' + no + ' 条' : '') + '，共 ' + rows.length + ' 条</span></span><div aria-hidden="true">' + bar + '</div></div>' +
+    '<div class="now-g">' + [['ok', '符合附件一'], ['need', '还差要求'], ['na', '看不出']].map(function(g){ var l = n(g[0]); return l.length ? '<div><b class="' + g[0] + '"><i>' + l.length + '</i>' + g[1] + '</b>' + pickHTML(l) + '</div>' : ''; }).join('') + '</div>';
+  $('#ckBar').innerHTML = '<span class="ok"><b>' + n('ok').length + '</b>符合</span><span class="need"><b>' + n('need').length + '</b>还差</span><span class="muted"><b>' + n('na').length + '</b>看不出</span><span class="go">看结果</span>';
+}
+
+/* ---------- 我的时间表：一条线看完 ---------- */
+function tlChart(start, apY){
+  var t0 = start * 12 + 8, t1 = (apY + 1) * 12 + 8, d = new Date(), nw = d.getFullYear() * 12 + d.getMonth();
+  function x(y, m){ return ((y * 12 + m - 1 - t0) / (t1 - t0) * 100).toFixed(2) + '%'; }
+  var yrs = ''; for (var y = start + 1; y <= apY + 1; y++) yrs += '<span class="yr" style="left:' + x(y, 1) + '">' + y + '</span>';
+  var np = (nw - t0) / (t1 - t0) * 100;
+  return '<div class="tl" role="img" aria-label="' + start + ' 年 9 月入学，' + apY + ' 年 2 月申请，' + apY + ' 年 9 月出发"><div class="tl-b"><u style="left:' + x(apY - 1, 7) + ';width:' + (7 / (t1 - t0) * 100).toFixed(2) + '%"></u><u class="go" style="left:' + x(apY, 9) + ';right:0"></u></div>' +
+    '<i class="pt" style="left:0"></i><i class="pt" style="left:' + x(apY, 2) + '"></i><i class="pt" style="left:' + x(apY, 9) + '"></i>' +
+    '<span class="up" style="left:0"><b>入学</b>9 月</span><span class="up" style="left:' + x(apY, 2) + '"><b>申请</b>2 月</span><span class="up go" style="left:' + x(apY, 9) + '"><b>出发</b>9 月</span>' +
+    '<span class="dn" style="left:' + x(apY - 1, 10) + '">日检和排名</span>' + yrs +
+    (np >= 0 && np <= 100 ? '<i class="nowl" style="left:' + np.toFixed(2) + '%"></i><span class="nowt" style="left:' + np.toFixed(2) + '%">现在</span>' : '') + '</div>';
+}
+function tlCount(apY){
+  var d = new Date(), a = (apY - d.getFullYear()) * 12 + 1 - d.getMonth(), g = a + 7;
+  return a > 0 ? ['离申请还有', a + ' 个月'] : a === 0 ? ['申请时间', '就是这个月'] : g > 0 ? ['申请月份已过，离出发还有', g + ' 个月'] : g === 0 ? ['出发时间', '就是这个月'] : ['申请和出发的月份', '都已过'];
 }
 
 /* ---------- 资格自我检查 ---------- */
@@ -2799,6 +3505,7 @@ function renderCheck(){
     }
     return { a:a, k:k, why:why };
   });
+  renderCkNow(res, rows);
   var groups = [['ok', '所符合附件一的要求'], ['need', '所还差附件一的要求'], ['na', '所看不出：没填，或这里判断不了']];
   $('#ckSch').innerHTML = groups.map(function(gr){
     var list = res.filter(function(x){ return x.k === gr[0]; });
@@ -2839,7 +3546,8 @@ function semName(y, n){ return y + '-' + n; }
 function isPast(year, month){ var d = new Date(); return year < d.getFullYear() || (year === d.getFullYear() && month < d.getMonth() + 1); }
 function whenHTML(text, year, month){ return esc(text) + (year && isPast(year, month) ? ' <span class="pill p-mute">已过</span>' : ''); }
 /* 日检那一格：12 月那次也过了才标「已过」；只有 7 月那次过了，标「7 月那次已过」 */
-function jlptWhen(year){ var t = esc(year + ' 年 7 月或 12 月'); return isPast(year, 12) ? t + ' <span class="pill p-mute">已过</span>' : isPast(year, 7) ? t + ' <span class="pill p-mute">7 月那次已过</span>' : t; }
+function jlptOver(year, month){ return new Date() >= new Date(year, month - 1, 8); }
+function jlptWhen(year){ var t = esc(year + ' 年 7 月或 12 月'); return jlptOver(year, 12) ? t + ' <span class="pill p-mute">已过</span>' : jlptOver(year, 7) ? t + ' <span class="pill p-mute">7 月那次已过</span>' : t; }
 function renderTimeline(){
   var f = $('#tlForm'), y = +radioVal(f, 'tl-year'), m = radioVal(f, 'tl-go'), out = $('#tlOut');
   if (!y || !m){ out.innerHTML = '<p class="muted">' + (!y && !m ? '还没选入学学年和出发年级' : !y ? '还没选入学学年' : '还没选出发年级') + '</p>'; return; }
@@ -2848,18 +3556,22 @@ function renderTimeline(){
   var apSem = semName(y + (four ? 2 : 1), 2), apName = four ? '大三下' : '大二下', goName = four ? '大四' : '大三';
   var done = []; for (var yy = y; yy <= y + (four ? 2 : 1); yy++){ done.push(semName(yy, 1)); if (semName(yy, 1) !== rankSem) done.push(semName(yy, 2)); }
   var steps = [
-    [whenHTML(start + ' 年 9 月', 0, 0), '入学，' + y + ' 学年开始。'],
+    [whenHTML(start + ' 年 9 月', 0, 0), '入学，' + y + ' 学年开始。', start, 9],
     [whenHTML(start + ' 年 9 月起', 0, 0), '出席率：在学期间每学期每一门修的课，出席率都要高于 60%（不含 60%）。到申请时已经修完的是 ' + done[0] + ' 到 ' + done[done.length - 1] + '，共 ' + done.length + ' 个学期；申请那学期（' + apSem + '）算不算，规定没写。'],
-    [jlptWhen(apY - 1), '日检：要 N2 的学校（附件一 8 所）申请前要考过的话，可以考前一年 7 月或 12 月那一次；日检一年考两次。应日系对 2025 年 12 月那次的公告写：1 月下旬可以上网查成绩，证书预计 3 月初寄；之后各年的日期没查到。2026 版的申请资料 2 月 23 日截止，所以 12 月考的成绩能不能用来申请，要问系办。台湾的报名日期没查到，要上 jlpt.tw 看。'],
-    [whenHTML(rankSem + ' 学期', apY, 1), '排名：' + rankName + '（' + rankSem + '）的学业成绩要在全班前 40%。2 月申请时看的「前一学期」就是这一学期。'],
-    [whenHTML(apY + ' 年 2 月', apY, 2), '申请：' + apName + '（' + apSem + '）开学时交书面资料。2026 版是 2 月 23 日（开学第一天）下午 5 点截止。'],
-    [whenHTML(apY + ' 年 9 月', apY, 9), '出发：' + goName + '出发，交流期限不低于一学季或一学期，最长一学年。各校入学月份不同，见学校卡。']
+    [jlptWhen(apY - 1), '日检：要 N2 的学校（附件一 8 所）申请前要考过的话，可以考前一年 7 月或 12 月那一次；日检一年考两次。应日系对 2025 年 12 月那次的公告写：1 月下旬可以上网查成绩，证书预计 3 月初寄；之后各年的日期没查到。2026 版的申请资料 2 月 23 日截止，所以 12 月考的成绩能不能用来申请，要问系办。台湾的报名日期没查到，要上 jlpt.tw 看。', apY - 1, 12, jlptOver(apY - 1, 12)],
+    [whenHTML(rankSem + ' 学期', apY, 1), '排名：' + rankName + '（' + rankSem + '）的学业成绩要在全班前 40%。2 月申请时看的「前一学期」就是这一学期。', apY, 1],
+    [whenHTML(apY + ' 年 2 月', apY, 2), '申请：' + apName + '（' + apSem + '）开学时交书面资料。2026 版是 2 月 23 日（开学第一天）下午 5 点截止。', apY, 2],
+    [whenHTML(apY + ' 年 9 月', apY, 9), '出发：' + goName + '出发，交流期限不低于一学季或一学期，最长一学年。各校入学月份不同，见学校卡。', apY, 9]
   ];
   /* 大四上和出发是同一个月，排在出发后面、回国后前面 */
-  if (four) steps.push([whenHTML(semName(y + 3, 1) + '（大四上）', y + 1914, 9), '114 学年入学的四年课程计划表把日文读解、日文毕业专题排在大四上；其他入学年度的课程表没读。能不能提前修、能不能在国外完成：没查到，要问系办。']);
+  if (four) steps.push([whenHTML(semName(y + 3, 1) + '（大四上）', y + 1914, 9), '114 学年入学的四年课程计划表把日文读解、日文毕业专题排在大四上；其他入学年度的课程表没读。能不能提前修、能不能在国外完成：没查到，要问系办。', y + 1914, 9]);
   steps.push(['回国后', '回国后两周内到国际处报到，一个月内办完返校手续单上的流程。成绩单送到义守后一个月内，到国际处领返校手续单，办学分抵免。' + (four ? '大四出发的是应届毕业生（推算），最晚要在交换学期结束后、下一学期开学一周内完成学分抵免，否则要完成下一学期的注册和修业。' : '')]);
-  out.innerHTML = '<p class="tl-sum">' + esc(y + ' 学年入学、' + goName + '出发：' + apY + ' 年 2 月申请，' + apY + ' 年 9 月出发') + '</p><p class="fine">全部按 2026 版推算，月份以系办公告为准。</p>' +
-    '<ol class="steps">' + steps.map(function(s){ return '<li><span class="when">' + s[0] + '</span><span>' + esc(s[1]) + '</span></li>'; }).join('') + '</ol>';
+  /* 过去的变灰，第一件还没过的标出来 */
+  var nx = -1; steps.forEach(function(s, i){ if (nx < 0 && s[2] && !isPast(s[2], s[3]) && !s[4]) nx = i; });
+  var ct = tlCount(apY);
+  store.set('jx-tl', y + '-' + m);
+  out.innerHTML = '<p class="tl-top"><span>' + ct[0] + '</span><b>' + ct[1] + '</b></p><p class="tl-sum">' + esc(y + ' 学年入学、' + goName + '出发：' + apY + ' 年 2 月申请，' + apY + ' 年 9 月出发') + '</p>' + tlChart(start, apY) + '<p class="fine">全部按 2026 版推算，月份以系办公告为准。选过的学年和年级只记在这台装置的浏览器里。</p>' +
+    '<ol class="steps">' + steps.map(function(s, i){ return '<li class="' + (s[2] && (s[4] || isPast(s[2], s[3])) ? 'past' : i === nx ? 'nx' : '') + '"><span class="when">' + s[0] + (i === nx ? ' · 接下来' : '') + '</span>' + para(s[1]) + '</li>'; }).join('') + '</ol>';
 }
 
 /* ---------- 繁简切换 ---------- */
@@ -2883,9 +3595,10 @@ var COST = [
  { id:'obirin', lo:12, hi:13, src:'估算', label:'约 12～13 万' },{ id:'toyo', lo:12, hi:17.5, src:'估算 · 学长', label:'约 12～17.5 万' },{ id:'shibaura', lo:13, hi:13, src:'官方', label:'证明 13 万', proof:true }
 ];
 function pct(v){ return Math.max(0, Math.min(100, (v - 6) / 12 * 100)); }
-/* 花费图不按任何金额分色，长条和圆点一律用中性色 */
+/* 花费图按地区上色，不按金额 */
 function fitOf(c){ return 'n'; }
 function renderSheets(){
+  renderRail();
   var band = '<div class="grid"></div>';
   var rows = COST.slice().sort(function(a, b){ return a.lo - b.lo || a.hi - b.hi; });
   $('#chart').innerHTML = rows.map(function(c){
@@ -2893,15 +3606,18 @@ function renderSheets(){
     if (c.proof) mk = '<span class="proof" style="left:' + pct(c.lo) + '%"></span>';
     else if (c.lo === c.hi) mk = '<span class="dot f-' + f + '" style="left:' + pct(c.lo) + '%"></span>';
     else mk = '<span class="bar f-' + f + '" style="left:' + pct(c.lo) + '%;width:' + (pct(c.hi) - pct(c.lo)) + '%"></span>';
-    return '<div class="c-row"><button class="c-name tag" data-open="' + s.id + '" style="background:none;padding:0;text-align:left"><span class="jp">' + esc(s.jp) + '</span><span class="read">' + esc(TIER[s.tier]) + '</span></button><div class="c-track">' + band + mk + '</div><div class="c-val">' + esc(c.label) + '<span class="src read">' + esc(c.src) + '</span></div></div>';
-  }).join('') + '<div class="c-row axis"><div></div><div class="c-track">' + [6,8,10,12,14,16,18].map(function(t){ return '<span class="tick read" style="left:' + pct(t) + '%">' + t + ' 万</span>'; }).join('') + '</div><div></div></div>';
+    return '<div class="c-row" data-id="' + s.id + '" style="--c:' + TCOL[s.tier] + '"><span class="ph">' + thumbHTML(s) + '</span><button class="c-name" data-open="' + s.id + '"><b>' + esc(s.short) + '</b><span class="read"><i class="td2"></i>' + esc(TIER[s.tier]) + '</span></button><div class="c-track">' + band + mk + '<i class="bl"></i></div><div class="c-val">' + esc(c.label) + '<span class="src read">' + esc(c.src) + '</span></div></div>';
+  }).join('') + '<div class="c-row axis"><div class="ph"></div><div></div><div class="c-track">' + [6,8,10,12,14,16,18].map(function(t){ return '<span class="tick read" style="left:' + pct(t) + '%">' + t + ' 万</span>'; }).join('') + '</div><div></div></div>';
 
+  $('#bgR').addEventListener('input', function(){ budget = +this.value; renderBudget(); }); renderBudget();
   var oneoff = [['新潟大学','入住费 67,500 · 被褥 13,000','官方','https://www.niigata-u.ac.jp/en/study/exchange'],['樱美林大学','入寮费 50,000 · 退寮清扫费 20,000（单人房；双人房 10,000）','官方','https://www.obirin.ac.jp/campus_life/dorm.html'],['帝京大学 T-House','约 10 万：入寮费 50,000、保证金 50,000、建物维持费 3,000','官方','https://dormy-ac.com/page/t-house/'],['东洋大学','入住前缴清一整学期的住宿费','官方','https://www.toyo.ac.jp/assets/academics/international-exchange/EN_Toyo_Factsheet_2027_Spring_Enrollment_Exchange.pdf'],['芝浦工业大学','报名费 30,000 · 每学期支援设施费 47,000','官方','https://www.shibaura-it.ac.jp/assets/SDW%20guideline%20for%20AY2027%20Entry_202600901ver_2.pdf'],['机票','高雄往返日本的机票','未查到','']];
   $('#oneoff').innerHTML = oneoff.map(function(o){ return '<div class="li"><div class="li-k">' + esc(o[0]) + '</div><div>' + esc(o[1]) + ' <span class="read">· ' + (o[3] ? '<a href="' + o[3] + '" target="_blank" rel="noopener">' + esc(o[2]) + '</a>' : esc(o[2])) + '</span></div></div>'; }).join('');
   var money = [['义守学费','照缴；姐妹校学费全免。','义守 · 2026 甄选规定','https://aj.isu.edu.tw/storage/files/1j8NKi2ZQcS6y57w4Y1T7PzJsp2fc0WCwKbJLQY1.pdf'],['JASSO 奖学金','每月 8 万，由日本的学校代为申请，JASSO 只受理学校提出的申请。上面的花费都没有算进去。','JASSO','https://www.jasso.go.jp/en/ryugaku/scholarship_j/ukeire.html'],['学海助学金','义守给在籍学生（含港澳生、境外生）的出国交换补助。国际处两个页面写的金额不同，一页写台币 3 万以上，一页写 2 万以上。','国际处 · 奖学金','https://oica.isu.edu.tw/page/%E7%8D%8E%E5%AD%B8%E9%87%91%E7%94%B3%E8%AB%8B-dbgDn8VluQgS'],['学海飞飏、学海惜珠','限中华民国国籍。','国际处 · 国际移动奖助学金','https://oica.isu.edu.tw/page/%E5%9C%8B%E9%9A%9B%E7%A7%BB%E5%8B%95%E7%8D%8E%E5%8A%A9%E5%AD%B8%E9%87%91-TTRWsyZXpkck'],['义守外国学生奖助学金','国际处常见问题写：外国学生缺任一学期的校内学期成绩，就不能申请。','国际处 · 常见问题','https://oica.isu.edu.tw/page/%E5%B8%B8%E8%A6%8B%E5%95%8F%E9%A1%8C-1NUlLzJhoaab']];
   $('#money').innerHTML = money.map(function(m){ return '<div class="li"><div class="li-k">' + esc(m[0]) + '</div><div>' + esc(m[1]) + ' <span class="read">· <a href="' + m[3] + '" target="_blank" rel="noopener">' + esc(m[2]) + '</a></span></div></div>'; }).join('');
 
 
+  $$('[data-ic]').forEach(function(e){ e.outerHTML = ico(e.getAttribute('data-ic')); });
+  splitLong('#sh-plan .lst .li > div:last-child');
   /* 申请条件页：申请资格、表、时程、学分、两条路线都写在上面的 HTML 里；这里只画清单和来源 */
   var qs = [['q1','国际移动力中心的「115-2 及 116-1 出国交换研修甄选」（公告标题写 9-2 截止）能不能报日本姐妹校','问系办或国际处'],['q2','「出席率高于 60%」算不算公假、事假，分母怎么算','问系办'],['q8','2027、2028 年的甄选规定什么时候公告，和 2026 版有什么不同','问系办'],['q9','在日本修的学分怎么换算成义守的学分','问系办、国际处或教务处注册组'],['q10','日文毕业专题能不能在国外完成，大四上的必修能不能提前修','问系办'],['q11','完成一整学期交换「视同通过英语能力」（基本能力毕业资格检定实施办法第七条）和系公告「英语能力无法抵免」怎么并存','问系办、通识教育中心'],['q12','每学期最少修几学分：甄选规定写以不低于 9 学分为原则，《学生赴境外修课及学分采计要点》第四条写学士班至少 6 学分','问系办'],['q13','西九州：义守附件一写 N2，西九州的交换生申请指引写 N3 以上，申请时以哪个为准','问系办'],['q3','樱美林住满一年时，8 月和 2、3 月的寮费金额（宿舍页写并入下一学期一起收，金额没写）','问国际处'],['q4','京都府立的交换生能修哪些课、能不能修日语课','问国际处'],['q5','德岛文理和松本的住宿与入学月份','问国际处'],['q7','外国学生：交换回来那一学年的外国学生奖助学金','问国际处']];
   checkList('#checks', qs);
@@ -2909,6 +3625,7 @@ function renderSheets(){
   $('#isu-links').innerHTML = isu.map(linkA).join('');
   $('#copy').addEventListener('click', function(){ copyText(this, $('#mail').textContent, '复制邮箱'); });
   /* 新资料画的几块各自隔开：哪一块出错，只有那一块显示没能载入 */
+  guard('glance', renderGlance, function(){ $('#gl').innerHTML = FAIL; });
   guard('degree', renderDegree, function(){ $('#sh-degree').innerHTML = '<div class="sec"><h3>双学位</h3>' + FAIL + '</div>'; });
   guard('arrival', renderArrival, function(){ $('#life-arrival').innerHTML = '<h3>出发和抵达要办的手续</h3>' + FAIL; });
   guard('life', renderLife, function(){ $('#sh-life').innerHTML = '<div class="sec"><h3>生活</h3>' + FAIL + '</div>'; });
@@ -2919,6 +3636,7 @@ function renderSheets(){
     $('#ckSrc').innerHTML = linkA(['应日系 · 2026 甄选规定', RULES_PDF]);
     var f = $('#ckForm');
     f.addEventListener('submit', function(e){ e.preventDefault(); });
+    $('#ckBar').addEventListener('click', function(){ $('#ckRes').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block:'start' }); });
     /* 英语复选：勾「还没有」就取消另外两个，勾另外两个就取消「还没有」。要比 renderCheck 先跑 */
     var engOnly = function(e){ var t = e.target; if (t.name !== 'ck-eng' || !t.checked) return;
       $$('input[name="ck-eng"]', f).forEach(function(x){ if (x !== t && (t.value === 'none' || x.value === 'none')) x.checked = false; }); };
@@ -2933,10 +3651,12 @@ function renderSheets(){
     var f = $('#tlForm');
     f.addEventListener('submit', function(e){ e.preventDefault(); });
     f.addEventListener('change', renderTimeline);
+    var sv = String(store.get('jx-tl') || '').split('-');
+    [['tl-year', sv[0]], ['tl-go', sv[1]]].forEach(function(p){ $$('input[name="' + p[0] + '"]', f).forEach(function(x){ if (x.value === p[1]) x.checked = true; }); });
     renderTimeline();
   }, function(){ $('#sh-timeline').innerHTML = '<div class="sec"><h3>我的时间表</h3>' + FAIL + '</div>'; });
 }
-function lstHTML(rows){ return '<div class="lst">' + rows.map(function(r){ return '<div class="li"><div class="li-k">' + esc(r[0]) + '</div><div>' + esc(r[1]) + '</div></div>'; }).join('') + '</div>'; }
+function lstHTML(rows){ return '<div class="lst">' + rows.map(function(r){ return '<div class="li"><div class="li-k">' + esc(r[0]) + '</div><div>' + para(r[1]) + '</div></div>'; }).join('') + '</div>'; }
 /* 生活页最前面：出发和抵达要办的手续（data/arrival.json，照原文显示）。资料来源种类用标签，「摘要」「没查到」用醒目的颜色 */
 var BASIS = { '原文':['p-mute', '读到官方页面正文'], '存档':['p-mute', '官网读不到，读的是网页存档里那一天的官网正文'], '计算':['p-mute', '用官方数字算的，不是官方写的'], '摘要':['p-warn', '只读到搜索摘要，没读到正文'], '没查到':['p-bad', '官方页面里没找到'] };
 function basisPill(b){ var x = BASIS[b] || ['p-mute', '']; return '<span class="pill ' + x[0] + '">' + esc(b) + '</span>'; }
@@ -2945,11 +3665,11 @@ function renderArrival(){
   $('#life-arrival').innerHTML = '<h3>出发和抵达要办的手续</h3>' +
     '<p>这一节只用官方来源，2026-11-24 查证，以各机关和学校公告为准。</p>' +
     '<div class="bas fine">' + ['原文', '存档', '计算', '摘要', '没查到'].map(function(b){ return '<span>' + basisPill(b) + ' ' + esc(BASIS[b][1]) + '</span>'; }).join('') + '</div>' +
-    A.groups.map(function(g){
-      return '<div class="arr-g" id="arr-' + esc(g.id) + '"><div class="sub">' + esc(g.title) + '</div>' + g.items.map(function(it){
-        return '<article class="arr-i"><div class="arr-h"><b>' + esc(it.title) + '</b>' + basisPill(it.basis) + '</div><p>' + esc(it.text) + '</p>' +
+    A.groups.map(function(g, n){
+      return '<div class="arr-g" id="arr-' + esc(g.id) + '"><div class="sub" data-n="' + (n + 1) + '">' + esc(g.title) + '</div>' + g.items.map(function(it){
+        return '<details class="arr-i"><summary><span class="arr-h"><b>' + esc(it.title) + '</b>' + basisPill(it.basis) + '</span><span class="arr-1">' + esc(sents(it.text)[0]) + '</span></summary><div class="arr-d">' + para(it.text) +
           (it.ask ? '<p class="arr-ask"><span class="muted">要问：</span>' + esc(it.ask) + '</p>' : '') +
-          (it.sources && it.sources.length ? linksHTML(it.sources) : '') + '</article>';
+          (it.sources && it.sources.length ? linksHTML(it.sources) : '') + '</div></details>';
       }).join('') + '</div>';
     }).join('');
 }
@@ -2984,13 +3704,13 @@ function renderDegree(){
   $('#dg-date').textContent = '资料截至 ' + D.updated;
   $('#dg-sum').innerHTML = D.summary.map(function(r){ return '<div class="row"><div class="num">' + esc(r.num) + '</div><div class="what">' + esc(r.what) + '</div>' + (r.tags && r.tags.length ? '<div class="tags">' + r.tags.map(function(t){ return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>' : '') + '<div class="why">' + esc(r.why) + '</div></div>'; }).join('');
   $('#dg-order-t').textContent = D.order.title;
-  $('#dg-steps').innerHTML = D.order.steps.map(function(s){ return '<li><span class="when">' + esc(s[0]) + '</span><span>' + esc(s[1]) + '</span></li>'; }).join('');
+  $('#dg-steps').innerHTML = D.order.steps.map(function(s){ return '<li><span class="when">' + esc(s[0]) + '</span>' + para(s[1]) + '</li>'; }).join('');
   $('#dg-why').textContent = D.order.why;
   $('#dg-paths').innerHTML = D.paths.map(function(p){
     var t = p.table;
     return '<article class="path" id="path-' + esc(p.id) + '"><div><h3>' + esc(p.title) + '</h3><div class="muted">' + esc(p.sub) + '</div></div>' +
       (t ? '<table class="tbl"><thead><tr>' + t.head.map(function(h){ return '<th scope="col">' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' + t.rows.map(function(r){ return '<tr>' + r.map(function(c, i){ return '<td data-h="' + esc(t.head[i]) + '"' + (/^[\d～~\-]+$/.test(c) ? ' class="n"' : '') + '>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>' : '') +
-      (p.rows && p.rows.length ? '<div class="lst">' + p.rows.map(function(r){ return '<div class="li"><div class="li-k">' + esc(r[0]) + '</div><div>' + esc(r[1]) + '</div></div>'; }).join('') + '</div>' : '') +
+      (p.rows && p.rows.length ? '<div class="lst">' + p.rows.map(function(r){ return '<div class="li"><div class="li-k">' + esc(r[0]) + '</div><div>' + para(r[1]) + '</div></div>'; }).join('') + '</div>' : '') +
       (p.programs && p.programs.length ? '<div class="muted">微学程</div><div class="plist">' + p.programs.map(function(g){ return '<div class="pg">' + (safeUrl(g[2]) ? '<a href="' + esc(g[2]) + '" target="_blank" rel="noopener">' + esc(g[0]) + '</a>' : '<b>' + esc(g[0]) + '</b>') + '<span class="muted">' + esc(g[1]) + '</span></div>'; }).join('') + '</div>' : '') +
       (p.stack ? '<div class="stack"><span class="muted">同一批课往上叠</span><p>' + esc(p.stack) + '</p></div>' : '') +
       '<div class="impact"><span class="impact-label">重点</span><p>' + esc(p.impact) + '</p></div>' +
@@ -3004,11 +3724,13 @@ var lastFocus = null, curSheet = null;
 function openSheet(name){
   /* 只在 sheet 还没开时记下打开前的焦点；sheet 之间切换不覆盖它 */
   var was = sheetOpen(); if (!was) lastFocus = document.activeElement;
-  curSheet = name;
+  curSheet = name; $('#applyNow').hidden=name!=='compare'; $('#sheetBack').dataset.page=name;
   if (name === 'compare') guard('compare-out', renderCompareOut, function(){ $('#cmpOut').innerHTML = FAIL; });
   $$('.sh').forEach(function(s){ s.hidden = s.id !== 'sh-' + name; });
   $('#sheetTitle').textContent = SHEET_TITLE[name];
-  $('#sheetBack').hidden = false; $('.sheet').scrollTop = 0; $('#sheetClose').focus();
+  $('#sheetBack').hidden = false; $('#app').inert = true;
+  var sb = $('#sheetBody'); sb.scrollTop = 0; syncRail(name);
+  if (!was) $('#sheetClose').focus(); else if (!reduced){ sb.classList.remove('switching'); void sb.offsetWidth; sb.classList.add('switching'); } if(was&&document.activeElement===document.body) $('#sheetClose').focus({preventScroll:true});
   /* 对比页的网址带学校：#compare-toyo-kpu */
   var h = name === 'compare' ? cmpHash() : '#' + name;
   setHash(h, !was);
@@ -3016,7 +3738,7 @@ function openSheet(name){
 function closeSheet(keepHash){
   if (!sheetOpen()) return;
   curSheet = null;
-  $('#sheetBack').hidden = true;
+  $('#sheetBack').hidden = true; $('#app').inert = false;
   var f = lastFocus; lastFocus = null;
   if (f && f.focus && document.contains(f) && f.getClientRects().length) { try { f.focus({ preventScroll:true }); } catch(e){ f.focus(); } }
   if (!keepHash) syncHash();
@@ -3077,12 +3799,13 @@ function bindGrab(){
   });
   function end(e){
     if (!d) return; var x = d; d = null; app.classList.remove('pulling');
-    if (x.m < 6){ g._t = Date.now(); setSnap(snap === 'half' ? 'full' : 'half'); return; }
+    /* 轻点交给 click，避免触控抬起时抽屉先移动，合成点击落到搜索框。 */
+    if (x.m < 6){ g._t=0; return; }
     var aim = x.now - Math.max(-130, Math.min(130, x.v * 120)), best = ['peek', 'half', 'full'].sort(function(a, b){ return Math.abs(sideH(a) - aim) - Math.abs(sideH(b) - aim); })[0];
     g._t = Date.now(); setSnap(best);
   }
   g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
-  g.addEventListener('click', function(){ if (Date.now() - (g._t || 0) > 400) setSnap(snap === 'half' ? 'full' : 'half'); });
+  g.addEventListener('click', function(){ if (Date.now() - (g._t || 0) > 400) setSnap(snap==='peek'?'half':snap==='half'?'full':'peek'); });
   $('#side').addEventListener('transitionend', function(e){ if (e.target === this && e.propertyName === 'height'){ measureUI(); updateOverlay(); } });
 }
 
@@ -3090,8 +3813,8 @@ function bindGrab(){
 function bind(){
   var ptrs = {}, last = null, pinch = null, moved = 0, tapPref = null, tapHit = null, prefTap = null, downXY = null, downType = 'mouse', trail = [];
   wrapEl.addEventListener('wheel', function(e){
-    if (e.target.closest('.mapbar')) return;
-    e.preventDefault(); wheelZoom(e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * (e.deltaMode === 1 ? 16 : 1) * (e.ctrlKey ? .01 : .0022)));
+    if (e.target.closest('.mapbar,.zoom,.attr,.mcard')) return;
+    e.preventDefault(); wheelZoom(e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? viewH() : 1) * (e.ctrlKey ? .01 : .0022)));
   }, { passive:false });
   wrapEl.addEventListener('pointerdown', function(e){
     /* 地点标记的 28px 点击圈不挡拖动和双指：照常进入平移，只记下按在哪个标记上 */
@@ -3125,10 +3848,10 @@ function bind(){
     var still = e.type === 'pointerup' && moved < lim && ptrs[e.pointerId] && Object.keys(ptrs).length === 1 && !pinch;
     var tap = still && tapPref ? tapPref : null, hitTap = still && tapHit ? tapHit : null;
     /* 学校卡开着时，点陆地什么都不做 */
-    if (still && !hitTap && mc){ clearFocus(); tap = null; tapPref = null; }
+    if (still && !hitTap && mc && nearOn){ clearFocus(); tap = null; tapPref = null; }
     if (tap && selected) tap = null;
     if (Object.keys(ptrs).length > 1){ tapPref = null; tapHit = null; }
-    if (hitTap){
+    if (hitTap && nearOn){
       tapHit = null;
       /* 几个圈叠在一起时，选离手指最近的那个点 */
       var best = null, bd = 1e9;
@@ -3172,12 +3895,24 @@ function bind(){
     var v = k === 'Home' ? 'school' : k === 'End' ? 'pref' : (seg === 'school' ? 'pref' : 'school');
     setSeg(v); syncHash(); $('#tab-' + v).focus();
   });
-  $('#zin').addEventListener('click', function(){ var c = curCenter(); flyTo(c[0], c[1], view.k * 1.8, 320); });
-  $('#zout').addEventListener('click', function(){ var c = curCenter(); flyTo(c[0], c[1], view.k / 1.8, 320); });
+  function zoomButton(f){
+    var s=BY[selected],p=s?toScreen(proj(s.lon,s.lat)):[W/2,midY()];
+    if(s&&(p[0]<0||p[0]>W||p[1]<TOP||p[1]>viewH())){var a=proj(s.lon,s.lat);setView(a[0],a[1],view.k);p=[W/2,midY()];}
+    zoomAt(p[0],p[1],f);
+  }
+  $('#zin').onclick=function(){zoomButton(1.8);};
+  $('#zout').onclick=function(){zoomButton(1/1.8);};
+
   $('#zall').addEventListener('click', function(){ flyHome(800); });
-  $$('#f-region .chip').forEach(function(c){ c.addEventListener('click', function(){ fRegion = c.getAttribute('data-v'); setChips('#f-region', fRegion); renderList(); fitFilter(); }); });
-  $$('#f-gate .chip').forEach(function(c){ c.addEventListener('click', function(){ fGate = c.getAttribute('data-v'); setChips('#f-gate', fGate); renderList(); fitFilter(); }); });
-  $$('.mapbtn').forEach(function(b){ b.addEventListener('click', function(){ openSheet(b.getAttribute('data-sheet')); }); });
+  $$('#f-region .chip').forEach(function(c){ c.addEventListener('click', function(){ fRegion = c.getAttribute('data-v'); if(fRegion==='all'&&fGate!=='all'){fGate='all';setChips('#f-gate','all');} setChips('#f-region', fRegion); renderList(); fitFilter(); }); });
+  $$('#f-gate .chip').forEach(function(c){ c.addEventListener('click', function(){ fGate = c.getAttribute('data-v');  setChips('#f-gate', fGate); renderList(); fitFilter(); }); });
+  var mb = $('.mapbar'), more = $('.more',mb);
+  function foldNav(){ more.setAttribute('aria-expanded','false'); }
+  more.addEventListener('click',function(){more.setAttribute('aria-expanded',String(more.getAttribute('aria-expanded') !== 'true'));});
+  document.addEventListener('pointerdown',function(e){if(!mb.contains(e.target)) foldNav();});
+  mb.addEventListener('focusout',function(e){if(!mb.contains(e.relatedTarget)) foldNav();});
+  mb.addEventListener('keydown',function(e){if(e.key==='Escape' && more.getAttribute('aria-expanded')==='true'){e.stopPropagation(); foldNav(); more.focus();}});
+  $$('.mapbtn').forEach(function(b){ b.addEventListener('click', function(){ if (more.getAttribute('aria-expanded')==='true'){more.focus();foldNav();} openSheet(b.getAttribute('data-sheet')); }); });
   /* 学校对比：列表和学校卡的开关、对比页的校名、对比列里的 × 都走这一个 */
   document.addEventListener('click', function(e){
     var t = e.target.closest('[data-cmp],[data-cmp-x],[data-cmp-pick]'); if (!t || t.disabled) return;
@@ -3186,14 +3921,34 @@ function bind(){
   $('#cmpGo').addEventListener('click', function(){ if (cmpSet.length >= 2) openSheet('compare'); });
   $('#cmpClear').addEventListener('click', function(){ cmpSet = []; syncCmp(); });
   bindLang(); bindSearch(); bindGrab(); bindVis();
+  $('#applyNow').onclick=function(){openSheet('check');requestAnimationFrame(function(){$('#ckRes').scrollIntoView({block:'start'});});};
+  var brand=$('.brand'),lang=$('.lang'),head=brand.parentNode;
+  function dock(){
+    if(isMobile()){mb.prepend(brand);brand.querySelector('.brand-t').append($('#notice'));$('#moreNav').append(lang);}
+    else{head.prepend(brand);wrapEl.prepend($('#notice'));brand.append(lang);}
+  }
+  dock(); MQ.addEventListener('change',dock);
+  $('#app').append($('#cmpBar'));
+  $('.side-in').append($('.attr'));
+  $('#trayLink').onclick=function(){if(curSheet==='compare')$('#sheetBody').scrollTop=0;else openSheet('compare');};
+  var headRow=document.createElement('div');
+  headRow.className='handle-row';$('#grab').before(headRow);headRow.append($('#grab'));
+  var returnBtn=document.createElement('button');returnBtn.className='return-btn';returnBtn.textContent='返回列表';headRow.prepend(returnBtn);
+  returnBtn.onclick=function(){$('#back').click();};
+['overview','compare','timeline'].forEach(function(k){
+    var p=document.createElement('p');p.className='fine';
+    p.textContent=k==='timeline'?'依据见申请条件，实际日期以系办公告为准。':'数字来源见各校详细资料与来源。';
+    $('#sh-'+k).append(p);
+  });
   $('#sheetClose').addEventListener('click', function(){ closeSheet(); });
   $('#sheetBack').addEventListener('click', function(e){ if (e.target === this) closeSheet(); });
   document.addEventListener('keydown', function(e){
+    if (e.key==='Tab'){if(!$('#lb').hidden) cycleDialog(e,$('#lb')); else if(sheetOpen()) cycleDialog(e,$('#sheetBack'));return;}
     if (!$('#lb').hidden){ if (e.key === 'Escape') closeLB(); else if (e.key === 'ArrowRight') stepLB(1); else if (e.key === 'ArrowLeft') stepLB(-1); return; }
-    if (e.key === 'Escape'){ if (!$('#sheetBack').hidden) closeSheet(); else if (mc) clearFocus(); else if (selected) closeCard(); else if (selPref) closePref(); return; }
+    if (e.key === 'Escape'){ if (!$('#sheetBack').hidden) closeSheet(); else if (mc && nearOn) clearFocus(); else if (selected) closeCard(); else if (selPref) closePref(); return; }
     /* 快捷键：/ 搜索，+ − 缩放，0 看全国 */
     if (e.ctrlKey || e.metaKey || e.altKey || sheetOpen() || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName)) return;
-    if (e.key === '/' && !$('#listView').hidden){ e.preventDefault(); $('#q').focus(); }
+    if (e.key === '/' && !$('#listView').hidden){ e.preventDefault(); if(isMobile()&&snap==='peek')setSnap('half'); $('#q').focus(); }
     else if (e.key === '+' || e.key === '=') $('#zin').click(); else if (e.key === '-') $('#zout').click(); else if (e.key === '0') $('#zall').click(); });
   /* 看图时左右滑换张 */
   var sx = null;
@@ -3208,10 +3963,10 @@ function bind(){
     if (th){
       var st = th.closest('.strip'), kind = st.getAttribute('data-kind'), key = st.getAttribute('data-key'), i = +th.getAttribute('data-i');
       if (kind === 'c'){
-        var g = th.closest('.gal'), p = phList('c', key)[i];
-        g.querySelector('.gal-main img').src = p.f; g.querySelector('.gal-main').setAttribute('data-open-lb', i);
+        var g = $('.hero-img.gal', th.closest('.card')), p = phList('c', key)[i];
+        g.querySelector('.gal-main').style.backgroundImage='url('+tn(p.f)+')'; g.querySelector('.gal-main img').src = p.f; g.querySelector('.gal-main').setAttribute('data-open-lb', i);
         g.querySelector('.gal-cap').innerHTML = credit(p); var cn = g.querySelector('.cnt'); if (cn) cn.textContent = (i + 1) + ' / ' + phList('c', key).length;
-        $$('.th', st).forEach(function(x){ x.classList.toggle('on', x === th); });
+        $$('.th', st).forEach(function(x){ x.classList.toggle('on', x === th); x.setAttribute('aria-pressed',String(x===th)); });
       } else openLB(kind, key, i);
       return;
     }
@@ -3225,6 +3980,7 @@ function bind(){
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(){ readPal(); mapDirty(); });
 }
 function route(){
+  if(lbState) closeLB();
   var h = location.hash.slice(1);
   /* 退回到没有 # 的那一步：关掉打开着的东西 */
   if (!h){ if (sheetOpen()) closeSheet(true); backToPref = null; if (selected) closeCard(); if (selPref) closePref(); if (seg !== 'school') setSeg('school'); syncHash(); return; }
